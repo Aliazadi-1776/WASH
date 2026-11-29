@@ -178,11 +178,15 @@ pane's connection, use its context menu → **Change this pane server**.
 
 ## Keyboard first
 
-**Press Ctrl+Space, release both keys, then press the next key within three
+**On Windows use F12 as the prefix.** It also works on Linux. Ctrl+Space is
+available where the host/Node delivers it; native Windows Node can drop this key.
+Press F12 twice to send F12 to the remote program.
+
+**Press Ctrl+Space (or F12), release it, then press the next key within three
 seconds.** For example: Ctrl+Space → release → 2 switches to tab 2. The footer
 shows the available actions. These are sequential keys, not a three-key chord.
 
-| After Ctrl+Space | Action |
+| After Ctrl+Space or F12 | Action |
 |---|---|
 | T or N | New independent SSH tab |
 | 1…9 | Switch tab |
@@ -218,8 +222,8 @@ shows the available actions. These are sequential keys, not a three-key chord.
 
 Ctrl+C/D/Z/W keep their remote shell/program meanings. Ctrl+Shift+T/C/V/P and
 other Ctrl+Shift aliases are optional: host terminals may intercept them.
-Use the prefix when Ctrl+Shift+T opens a host terminal tab. If your desktop/input
-method reserves Ctrl+Space, release that host binding or use the visible toolbar,
+Use F12 when Ctrl+Shift+T opens a host terminal tab or your desktop/input
+method reserves Ctrl+Space. You can also use the visible toolbar,
 Alt tab/pane keys and command picker alias. WASH cannot intercept keys consumed
 before they reach the terminal.
 

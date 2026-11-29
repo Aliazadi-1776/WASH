@@ -1,8 +1,8 @@
 # Keyboard and mouse
 
-Use **Ctrl+Space**, release both keys, then press an action key within three seconds. The footer shows the available keys. This is WASH's primary keyboard workflow; host terminals often consume Ctrl+Shift+T/C/V/P before an application can receive them. Existing Ctrl+Shift bindings are optional aliases. Nothing changes the host terminal's shortcuts.
+Use **Ctrl+Space** or **F12**, release the key(s), then press an action key within three seconds. **Use F12 on native Windows**, where Node console input can drop Ctrl+Space. F12 twice sends a native F12 to the remote program; Ctrl+Space twice sends NUL. The footer shows the available keys. This is WASH's primary keyboard workflow; host terminals often consume Ctrl+Shift+T/C/V/P before an application can receive them. Existing Ctrl+Shift bindings are optional aliases. Nothing changes the host terminal's shortcuts.
 
-| After Ctrl+Space | Action |
+| After Ctrl+Space or F12 | Action |
 |---|---|
 | T (or N) | New independent SSH tab |
 | 1…9 | Switch to that tab |

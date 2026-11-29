@@ -6,12 +6,11 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 fn leader(writer: &mut dyn Write) -> std::io::Result<()> {
-    // Windows Terminal reports modifier keys through win32-input-mode; a bare
-    // NUL in a ConPTY input pipe does not describe a Ctrl+Space key event.
+    // Use the F12 prefix on native Node/Windows, whose console input drops NUL.
+    // Windows Terminal reports function keys through win32-input-mode.
     // https://github.com/microsoft/terminal/blob/main/doc/specs/%234999%20-%20Improved%20keyboard%20handling%20in%20Conpty.md
     #[cfg(windows)]
-    let keys =
-        b"\x1b[17;29;0;1;8;1_\x1b[32;57;0;1;8;1_\x1b[32;57;0;0;8;1_\x1b[17;29;0;0;0;1_".as_slice();
+    let keys = b"\x1b[123;88;0;1;0;1_\x1b[123;88;0;0;0;1_".as_slice();
     #[cfg(not(windows))]
     let keys = b"\0".as_slice();
     writer.write_all(keys)?;

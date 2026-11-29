@@ -23,6 +23,7 @@ Usage: wash-ssh [options] [SSH alias or user@host]
 Use Connect, New tab, Split, Copy, Paste, Reconnect, Help and Quit.
 In a connection form, Saved servers / F4 connects a saved profile in that pane.
 Ctrl+Space, release, then T opens a WASH tab; 1..9 switches tabs.
+F12 is an alternative prefix (use it on Windows); F12 twice sends F12 remotely.
 Double-click a pane header, or Ctrl+Space then Z, to zoom / restore.
 Ctrl+Space, then D connects another server beside this one.
 Ctrl+Space, then S toggles servers; P searches commands; C / V copies / pastes; H shows help.

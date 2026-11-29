@@ -5,6 +5,7 @@
 - Exact pixel `_W` icon in SVG/PNG/ICO, optional per-user Linux application and Windows Start-menu installers. CLI/source execution remains independent.
 - Cross-platform build/test entry points, Windows `.cmd` launcher and Node execve fallback, native engine discovery and Windows SSH-config home lookup.
 - Native Linux/Windows CI with loopback OpenSSH/PTY/ConPTY, profile/split/installer checks and portable runtime packages with checksums/third-party notices.
+- F12 prefix fallback for native Windows Node console input; doubled F12 retains native remote-key encoding. Child OpenSSH/Node PTYs preserve the launching shell PATH.
 - Complete README, Persian installation guide and keyboard reference. Saved passwords remain Linux Secret Service only; Windows uses interactive passwords or keys/agent.
 
 

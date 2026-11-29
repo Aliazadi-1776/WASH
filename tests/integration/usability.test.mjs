@@ -78,3 +78,15 @@ test('80-column terminal keeps all toolbar actions reachable through More',async
  await h.until(()=>h.node('toolbar-more-menu').visible);await h.click('toolbar-more-menu-item-7');await h.until(()=>h.node('help').visible);h.ui.mockInput.pressEscape();
  await h.click('action-more');await h.click('toolbar-more-menu-item-8');await h.until(()=>h.quit());
 });
+
+test('F12 prefix opens help, creates/switches tabs and sends an actual remote F12 when doubled',async t=>{
+ const h=await setup(t);await h.app.connect(h.fixture.connection);await h.until(()=>h.app.terminal.screen().text.includes('WASH_TEST>'));
+ const first=h.app.activeTabId;
+ h.ui.mockInput.pressKey('F12');h.ui.mockInput.pressKey('h');await h.until(()=>h.node('help').visible);h.ui.mockInput.pressEscape();
+ h.ui.mockInput.pressKey('F12');h.ui.mockInput.pressKey('t');await h.until(()=>h.app.tabCount===2);
+ h.ui.mockInput.pressKey('F12');h.ui.mockInput.pressKey('1');await h.until(()=>h.app.activeTabId===first&&h.app.terminal.focused);
+ await h.command("printf '__F12_BYTES_BEGIN__\\n'; stty -echo -icanon; od -An -t x1 -N5; stty echo icanon");
+ await h.until(()=>h.app.terminal.screen().lines.some(line=>line.trim()==='__F12_BYTES_BEGIN__'));
+ h.ui.mockInput.pressKey('F12');h.ui.mockInput.pressKey('F12');
+ await h.until(()=>h.app.terminal.screen().text.includes('1b 5b 32 34 7e'),'native F12 escape sequence reaches the SSH peer');
+});
