@@ -1,0 +1,68 @@
+name: Publish verified preview
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful main-branch Build and test run
+        required: true
+        type: string
+      tag:
+        description: Existing draft release tag, targeting that exact commit
+        required: true
+        default: v0.6.0
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      WASH_RUN_ID: ${{ inputs.run_id }}
+      WASH_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Verify the build and draft refer to the same tested commit
+        run: |
+          python3 -c 'import os,re; assert re.fullmatch(r"[0-9]+",os.environ["WASH_RUN_ID"]); assert re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+",os.environ["WASH_TAG"])'
+          gh api "repos/$GH_REPO/actions/runs/$WASH_RUN_ID" > run.json
+          gh release view "$WASH_TAG" --json isDraft,targetCommitish,tagName > release.json
+          python3 - <<'PY'
+          import json,os
+          run=json.load(open('run.json')); release=json.load(open('release.json'))
+          assert run['conclusion']=='success' and run['event']=='push' and run['head_branch']=='main'
+          assert run['path']=='.github/workflows/ci.yml' and run['repository']['full_name']==os.environ['GH_REPO']
+          assert release['isDraft'] and release['tagName']==os.environ['WASH_TAG']
+          assert release['targetCommitish']==run['head_sha']
+          print('Verified successful native build and exact draft target:',run['head_sha'])
+          PY
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          pattern: WASH-*
+          merge-multiple: true
+          path: packages
+      - name: Verify archives and publish the draft
+        working-directory: packages
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,zipfile,tarfile
+          from pathlib import Path
+          version=os.environ['WASH_TAG'][1:]
+          archives=[f'WASH-v{version}-linux-x64.tar.gz',f'WASH-v{version}-win32-x64.zip']
+          expected=set(archives+[name+'.sha256' for name in archives])
+          assert {p.name for p in Path('.').iterdir()}==expected
+          for name in archives:
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==Path(name+'.sha256').read_text().split()[0]
+          with zipfile.ZipFile(archives[1]) as z: assert z.testzip() is None
+          with tarfile.open(archives[0]) as t: assert t.getmembers()
+          print('Verified both native archives and SHA-256 checksums')
+          PY
+          gh release upload "$WASH_TAG" ./* --clobber
+          gh release edit "$WASH_TAG" --draft=false --prerelease --latest=false
+          gh release view "$WASH_TAG" --json url,isDraft,assets
