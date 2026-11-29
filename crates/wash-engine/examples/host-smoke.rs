@@ -17,6 +17,17 @@ fn leader(writer: &mut dyn Write) -> std::io::Result<()> {
     writer.flush()
 }
 
+fn escape(writer: &mut dyn Write) -> std::io::Result<()> {
+    // A lone ESC in a ConPTY pipe is ambiguous until another sequence arrives.
+    // Send the actual Escape key event, as Windows Terminal does.
+    #[cfg(windows)]
+    let keys = b"\x1b[27;1;27;1;0;1_\x1b[27;1;27;0;0;1_".as_slice();
+    #[cfg(not(windows))]
+    let keys = b"\x1b".as_slice();
+    writer.write_all(keys)?;
+    writer.flush()
+}
+
 fn until(
     receiver: &Receiver<Vec<u8>>,
     writer: &mut dyn Write,
@@ -94,8 +105,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         until(&receiver, &mut writer, b"Server beside")?;
         writer.write_all(b"h")?;
         until(&receiver, &mut writer, b"Alt+Arrow")?;
-        writer.write_all(b"\x1b")?;
-        std::thread::sleep(Duration::from_millis(150));
+        escape(&mut writer)?;
+        until(&receiver, &mut writer, b"Connect to a server")?;
         pair.master.resize(PtySize {
             rows: 28,
             cols: 90,
