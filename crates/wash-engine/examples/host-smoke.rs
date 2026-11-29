@@ -53,6 +53,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         pixel_height: 0,
     })?;
     let mut command = CommandBuilder::new(std::env::var("WASH_NODE").unwrap_or("node".into()));
+    // portable-pty refreshes Windows PATH from the registry. Keep the runtime
+    // selected by this shell (for example setup-node or a version manager).
+    if let Some(path) = std::env::var_os("PATH") {
+        command.env("PATH", path);
+    }
     command.args([root.join("scripts/launch.mjs")]);
     command.cwd(&root);
     command.env("TERM", "xterm-256color");

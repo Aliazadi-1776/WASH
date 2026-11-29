@@ -69,6 +69,11 @@ impl Session {
             .take_writer()
             .map_err(|_| "Could not open PTY writer.".to_string())?;
         let mut command = CommandBuilder::new(executable);
+        // Match ssh::detect's executable search. On Windows portable-pty would
+        // otherwise replace a shell/version-manager PATH with the registry PATH.
+        if let Some(path) = std::env::var_os("PATH") {
+            command.env("PATH", path);
+        }
         command.args(args);
         command.env("TERM", "xterm-256color");
         command.env("COLORTERM", "truecolor");
