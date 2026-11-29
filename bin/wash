@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+wash_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+wash_node=${WASH_NODE:-}
+if [ -z "$wash_node" ]; then
+  if [ -x "$wash_root/tools/node/bin/node" ]; then
+    wash_node="$wash_root/tools/node/bin/node"
+  else
+    wash_node=node
+  fi
+fi
+exec "$wash_node" "$wash_root/scripts/launch.mjs" "$@"

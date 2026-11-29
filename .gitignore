@@ -1,0 +1,13 @@
+/target/
+/node_modules/
+/tools/
+/packages/tui/dist/
+/test-results/
+*.log
+/deliverables/
+/dist/
+__pycache__/
+.DS_Store
+Thumbs.db
+/docs/WORK-STATE.md
+/docs/upstream-*.txt

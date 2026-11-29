@@ -1,0 +1,20 @@
+WASH
+├── Node.js + TypeScript TUI (OpenTUI Core)
+│   ├── Tabs / Workspace / Split / Grid
+│   ├── EmbeddedTerminalRenderable per SSH pane
+│   ├── Wizard / Command Palette / Mouse + Keyboard
+│   └── Dual-pane File Manager UI
+│
+├── Versioned IPC (JSON control + binary terminal data)
+│
+└── Rust Engine
+    ├── Process Manager
+    ├── Local PTY Manager
+    ├── Session Registry
+    ├── OpenSSH Process Adapter (ssh -tt)
+    ├── SFTP Adapter / Transfer Queue
+    └── Config / Diagnostics
+
+OpenSSH ssh process -> local PTY -> Rust byte stream -> Node EmbeddedTerminalRenderable
+Node onData bytes -> Rust PTY writer -> OpenSSH -> remote PTY
+OpenTUI resize -> Rust PTY resize -> OpenSSH -> remote PTY resize

@@ -1,0 +1,107 @@
+//! Exercise the actual Node CLI in a native host PTY / Windows ConPTY.
+use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, channel};
+use std::time::{Duration, Instant};
+
+fn until(receiver: &Receiver<Vec<u8>>, needle: &[u8]) -> Result<Vec<u8>, String> {
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let mut output = Vec::new();
+    while Instant::now() < deadline {
+        if let Ok(data) = receiver.recv_timeout(Duration::from_millis(50)) {
+            output.extend(data);
+            if output.windows(needle.len()).any(|w| w == needle) {
+                return Ok(output);
+            }
+            if output.len() > 1_048_576 {
+                return Err("Host PTY emitted too much output.".into());
+            }
+        }
+    }
+    Err(format!(
+        "Host PTY never showed {:?}: {}",
+        String::from_utf8_lossy(needle),
+        String::from_utf8_lossy(&output[output.len().saturating_sub(3000)..])
+    ))
+}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let root = PathBuf::from(
+        std::env::args()
+            .nth(1)
+            .ok_or("Pass the WASH source root.")?,
+    );
+    let private = std::env::temp_dir().join(format!("wash-host-smoke-{}", std::process::id()));
+    std::fs::create_dir(&private)?;
+    let pair = native_pty_system().openpty(PtySize {
+        rows: 32,
+        cols: 110,
+        pixel_width: 0,
+        pixel_height: 0,
+    })?;
+    let mut command = CommandBuilder::new(std::env::var("WASH_NODE").unwrap_or("node".into()));
+    command.args([root.join("scripts/launch.mjs")]);
+    command.cwd(&root);
+    command.env("TERM", "xterm-256color");
+    command.env("WASH_CONFIG_DIR", private.join("config"));
+    let mut child = pair.slave.spawn_command(command)?;
+    drop(pair.slave);
+    let mut killer = child.clone_killer();
+    let mut reader = pair.master.try_clone_reader()?;
+    let mut writer = pair.master.take_writer()?;
+    let (sender, receiver) = channel();
+    std::thread::spawn(move || {
+        let mut bytes = [0; 16_384];
+        while let Ok(length) = reader.read(&mut bytes) {
+            if length == 0 || sender.send(bytes[..length].to_vec()).is_err() {
+                break;
+            }
+        }
+    });
+    let result = (|| -> Result<(), Box<dyn std::error::Error>> {
+        until(&receiver, b"Connect to a server")?;
+        writer.write_all(b"\0")?;
+        std::thread::sleep(Duration::from_millis(80));
+        writer.write_all(b"h")?;
+        until(&receiver, b"Alt+Arrow")?;
+        writer.write_all(b"\x1b")?;
+        std::thread::sleep(Duration::from_millis(150));
+        pair.master.resize(PtySize {
+            rows: 28,
+            cols: 90,
+            pixel_width: 0,
+            pixel_height: 0,
+        })?;
+        std::thread::sleep(Duration::from_millis(200));
+        writer.write_all(b"\0")?;
+        std::thread::sleep(Duration::from_millis(80));
+        writer.write_all(b"q")?;
+        until(&receiver, b"\x1b[?1049l")?;
+        let deadline = Instant::now() + Duration::from_secs(8);
+        loop {
+            if let Some(status) = child.try_wait()? {
+                if !status.success() {
+                    return Err(format!("CLI exited with {status:?}").into());
+                }
+                break;
+            }
+            if Instant::now() > deadline {
+                return Err("CLI did not exit after Quit.".into());
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = killer.kill();
+        let _ = child.wait();
+    }
+    drop(writer);
+    drop(pair.master);
+    let _ = std::fs::remove_dir_all(private);
+    result?;
+    println!(
+        "PASS: native host PTY startup, keyboard help, resize, quit, alternate screen restoration"
+    );
+    Ok(())
+}

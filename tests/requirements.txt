@@ -1,0 +1,2 @@
+# Test-only SSH peer; never imported by WASH or installed into system Python.
+asyncssh==2.24.2
