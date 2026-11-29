@@ -5,6 +5,19 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
+fn leader(writer: &mut dyn Write) -> std::io::Result<()> {
+    // Windows Terminal reports modifier keys through win32-input-mode; a bare
+    // NUL in a ConPTY input pipe does not describe a Ctrl+Space key event.
+    // https://github.com/microsoft/terminal/blob/main/doc/specs/%234999%20-%20Improved%20keyboard%20handling%20in%20Conpty.md
+    #[cfg(windows)]
+    let keys =
+        b"\x1b[17;29;0;1;8;1_\x1b[32;57;0;1;8;1_\x1b[32;57;0;0;8;1_\x1b[17;29;0;0;0;1_".as_slice();
+    #[cfg(not(windows))]
+    let keys = b"\0".as_slice();
+    writer.write_all(keys)?;
+    writer.flush()
+}
+
 fn until(
     receiver: &Receiver<Vec<u8>>,
     writer: &mut dyn Write,
@@ -78,8 +91,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
         until(&receiver, &mut writer, b"Connect to a server")?;
-        writer.write_all(b"\0")?;
-        std::thread::sleep(Duration::from_millis(80));
+        leader(&mut writer)?;
+        until(&receiver, &mut writer, b"Server beside")?;
         writer.write_all(b"h")?;
         until(&receiver, &mut writer, b"Alt+Arrow")?;
         writer.write_all(b"\x1b")?;
@@ -91,8 +104,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             pixel_height: 0,
         })?;
         std::thread::sleep(Duration::from_millis(200));
-        writer.write_all(b"\0")?;
-        std::thread::sleep(Duration::from_millis(80));
+        leader(&mut writer)?;
+        until(&receiver, &mut writer, b"Server beside")?;
         writer.write_all(b"q")?;
         until(&receiver, &mut writer, b"\x1b[?1049l")?;
         let deadline = Instant::now() + Duration::from_secs(8);
