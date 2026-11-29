@@ -172,5 +172,6 @@ if __name__ == '__main__':
     WORK.mkdir(parents=True)
     GLIBC = glibc_minimum()
     print(f'Native glibc dependency: >= {GLIBC}', flush=True)
+    builders = {'deb': deb, 'rpm': rpm, 'appimage': appimage}
     for name in options.formats:
-        globals()[name]()
+        builders[name]()

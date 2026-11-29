@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-wash_appdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+wash_appdir=${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}
 wash_entry="$wash_appdir/usr/lib/wash/bin/wash-ssh"
 case "${1:-}" in --version|-v|--help|-h) exec "$wash_entry" "$@" ;; esac
 if [ -t 0 ] && [ -t 1 ]; then exec "$wash_entry" "$@"; fi

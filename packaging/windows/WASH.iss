@@ -36,8 +36,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\WASH"; Filename: "{app}\bin\wash-ssh.cmd"; WorkingDir: "{userprofile}"; IconFilename: "{app}\assets\wash.ico"
-Name: "{autodesktop}\WASH"; Filename: "{app}\bin\wash-ssh.cmd"; WorkingDir: "{userprofile}"; IconFilename: "{app}\assets\wash.ico"; Tasks: desktopicon
+Name: "{autoprograms}\WASH"; Filename: "{app}\bin\wash-ssh.cmd"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\assets\wash.ico"
+Name: "{autodesktop}\WASH"; Filename: "{app}\bin\wash-ssh.cmd"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\assets\wash.ico"; Tasks: desktopicon
 
 ; Inno Setup tracks installed files for uninstall. User profiles and keyrings
 ; live outside {app}; no UninstallDelete rules or recursive user-data deletion.

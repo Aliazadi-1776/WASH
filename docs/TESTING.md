@@ -1,4 +1,4 @@
-# Testing WASH 0.6.0
+# Testing WASH 0.6.1
 
 ## Repeatable gate
 
@@ -102,3 +102,10 @@ The GitHub workflow uses native Ubuntu 24.04 and Windows Server 2025 x64 runners
 Local Linux verification before the initial public push: 18 Rust + 10 TypeScript/native + 62 integration tests passed, plus two portable tests and the host PTY smoke. Cross-target Windows Rust clippy passed with warnings denied. Native Windows results are recorded separately after the CI run.
 
 Portable packages use the release engine, compiled TUI, production dependency closure and current official Node executable/license; source, user config, keyrings, SSH files and local test captures are not copied. Rust dependency notices accompany the binary. Verify the archive hash, extracted CLI version and an actual host PTY startup before publishing a release.
+
+
+## Native installers — 0.6.1
+
+After `npm run build:release` and `npm run package`, `npm run package:installers` builds an Inno Setup EXE on Windows or native DEB/RPM/AppImage packages on Linux. `npm run test:installers` installs the actual EXE in a disposable Windows CI profile, resolves its Start-menu shortcut/icon, exercises the installed bundle through real ConPTY, uninstalls it and verifies that profiles and a user-created file remain. The Linux lane installs/removes the actual DEB in Ubuntu 24.04 and RPM in Fedora 44 containers, runs the installed app in a native PTY, checks the CLI/menu/icon and verifies data preservation. The AppImage ELF runtime is executed with extraction fallback, then receives real keyboard/resize/quit input in a host PTY. Native package tests must pass before artifacts are eligible for preview publication.
+
+AppImage builder/runtime downloads are SHA-256 pinned to official upstream assets. Changed continuous-release bytes cause a build failure, not an automatic trust update. Linux package glibc dependencies are derived from versioned imports in the engine, Node and OpenTUI ELF files. Windows keeps the existing static-CRT release build and PE import audit. Package deletion never targets the user's config/keyring directories.
