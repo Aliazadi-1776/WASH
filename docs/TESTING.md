@@ -1,4 +1,4 @@
-# Testing WASH 0.5.1
+# Testing WASH 0.6.0
 
 ## Repeatable gate
 
@@ -89,3 +89,16 @@ Generated cell snapshots are test evidence, not application logging. Review htop
 ## Saved server picker — 0.5.1
 
 Complete gate passed **90 tests: 18 Rust, 10 TS/native/layout and 62 integration**, zero failures/skips. Evidence: `test-results/saved-picker-full-checks.log`. The connection-form button and F4 select a real profile for the captured pane; name/host/group filtering, mouse/keyboard use, draft/focus restoration on Escape, empty lists and readable validation errors are covered at 80 columns. Tests connect two distinct loopback servers in one tab, retain the original shell state and session, and reuse the private encrypted keyring password for a second split without a new tab. The password test peer now handles AsyncSSH TerminalSizeChanged events so resizing cannot end its synthetic echo process. Native captures: `connect-saved-80.png` and `workspace-saved-picker-80.png`. Capture jobs also use private WASH_CONFIG_DIR.
+
+
+## Native platform and packaging checks — 0.6.0
+
+`npm run build`, `npm test` and `npm run test:portable` expand paths in Node and work from POSIX shells or Windows cmd/PowerShell. The portable suite uses a loopback-only in-memory AsyncSSH peer and **system OpenSSH** inside native PTY/ConPTY; it covers hidden password input, two independent SSH splits, a saved-profile picker, resize survival, real installer output and preservation of edited launchers. Set `WASH_TEST_PYTHON` to the test Python executable. All configs and known_hosts are temporary; first-use trust is provisioned only for the generated local peer.
+
+`cargo run --locked --example host-smoke -- "$PWD"` launches the actual Node CLI in a PTY/ConPTY, opens Help through Ctrl+Space, resizes, quits through the prefix and checks successful exit and alternate-screen restoration. Set `WASH_NODE` if Node is not on PATH.
+
+The GitHub workflow uses native Ubuntu 24.04 and Windows Server 2025 x64 runners. On Linux it installs fixture tools on the disposable runner and runs the complete editor, clipboard and vault suite under Xvfb/private D-Bus. `WASH_TEST_TOOL_ROOT=/` selects system test tools, `WASH_TEST_SSHD=/usr/sbin/sshd` selects the daemon, `WASH_SECRET_TOOL=/usr/bin/secret-tool` selects libsecret, and `WASH_NODE=node` selects the runtime. Windows runs the Rust, TypeScript/native VT, platform SSH/installer and host ConPTY suites; the Linux remote-editor suite is not claimed as Windows-certified. Consult the actual Actions run, not the existence of a workflow file, for results.
+
+Local Linux verification before the initial public push: 18 Rust + 10 TypeScript/native + 62 integration tests passed, plus two portable tests and the host PTY smoke. Cross-target Windows Rust clippy passed with warnings denied. Native Windows results are recorded separately after the CI run.
+
+Portable packages use the release engine, compiled TUI, production dependency closure and current official Node executable/license; source, user config, keyrings, SSH files and local test captures are not copied. Rust dependency notices accompany the binary. Verify the archive hash, extracted CLI version and an actual host PTY startup before publishing a release.

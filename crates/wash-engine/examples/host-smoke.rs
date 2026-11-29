@@ -5,12 +5,25 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-fn until(receiver: &Receiver<Vec<u8>>, needle: &[u8]) -> Result<Vec<u8>, String> {
+fn until(
+    receiver: &Receiver<Vec<u8>>,
+    writer: &mut dyn Write,
+    needle: &[u8],
+) -> Result<Vec<u8>, String> {
     let deadline = Instant::now() + Duration::from_secs(15);
     let mut output = Vec::new();
     while Instant::now() < deadline {
         if let Ok(data) = receiver.recv_timeout(Duration::from_millis(50)) {
+            let scan_from = output.len().saturating_sub(3);
             output.extend(data);
+            // A real host terminal answers CPR. ConPTY uses it before starting
+            // the attached program when inheriting the host cursor position.
+            for query in output[scan_from..].windows(4) {
+                if query == b"\x1b[6n" {
+                    writer.write_all(b"\x1b[1;1R").map_err(|e| e.to_string())?;
+                    writer.flush().map_err(|e| e.to_string())?;
+                }
+            }
             if output.windows(needle.len()).any(|w| w == needle) {
                 return Ok(output);
             }
@@ -59,11 +72,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        until(&receiver, b"Connect to a server")?;
+        until(&receiver, &mut writer, b"Connect to a server")?;
         writer.write_all(b"\0")?;
         std::thread::sleep(Duration::from_millis(80));
         writer.write_all(b"h")?;
-        until(&receiver, b"Alt+Arrow")?;
+        until(&receiver, &mut writer, b"Alt+Arrow")?;
         writer.write_all(b"\x1b")?;
         std::thread::sleep(Duration::from_millis(150));
         pair.master.resize(PtySize {
@@ -76,7 +89,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         writer.write_all(b"\0")?;
         std::thread::sleep(Duration::from_millis(80));
         writer.write_all(b"q")?;
-        until(&receiver, b"\x1b[?1049l")?;
+        until(&receiver, &mut writer, b"\x1b[?1049l")?;
         let deadline = Instant::now() + Duration::from_secs(8);
         loop {
             if let Some(status) = child.try_wait()? {

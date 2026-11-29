@@ -34,6 +34,12 @@ jobs:
       - run: npm ci
       - name: Test-only loopback SSH peer
         run: python -m pip install -r tests/requirements.txt
+      - name: Linux integration tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y desktop-file-utils openssh-server zsh vim neovim nano htop tmux libsecret-tools gnome-keyring dbus-x11 xvfb xauth
+          sudo mkdir -p /run/sshd
       - name: Compile
         run: npm run build
       - name: Rust formatting, lint and unit tests
@@ -51,12 +57,6 @@ jobs:
         run: cargo run --locked --example host-smoke -- "${{ github.workspace }}"
         env:
           WASH_NODE: node
-      - name: Linux integration tools
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y openssh-server zsh vim neovim nano htop tmux libsecret-tools gnome-keyring dbus-x11 xvfb xauth
-          sudo mkdir -p /run/sshd
       - name: Linux full SSH/editor/clipboard suite
         if: runner.os == 'Linux'
         run: xvfb-run -a dbus-run-session -- npm run test:integration
