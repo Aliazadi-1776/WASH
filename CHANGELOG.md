@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 — native installation packages — 2026-11-30
+
+- Windows per-user EXE installer with pixel icon, Start-menu/optional desktop shortcuts and standard uninstaller.
+- DEB and RPM packages with declared system dependencies, menu integration and CLI launcher; relocatable type-2 AppImage with terminal-aware AppRun.
+- Actual install, native PTY/ConPTY execution and uninstall checks, including preservation of profile and user-created files. AppImage tool/runtime pins are checksum verified.
+- Portable archives and independent source builds remain available.
+
 ## 0.6.0 — native app launchers and public source builds — 2026-11-29
 
 - Exact pixel `_W` icon in SVG/PNG/ICO, optional per-user Linux application and Windows Start-menu installers. CLI/source execution remains independent.

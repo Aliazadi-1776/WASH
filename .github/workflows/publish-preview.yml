@@ -9,7 +9,7 @@ on:
       tag:
         description: Existing draft release tag, targeting that exact commit
         required: true
-        default: v0.6.0
+        default: v0.6.1
         type: string
 
 permissions:
@@ -54,14 +54,20 @@ jobs:
           import hashlib,os,zipfile,tarfile
           from pathlib import Path
           version=os.environ['WASH_TAG'][1:]
-          archives=[f'WASH-v{version}-linux-x64.tar.gz',f'WASH-v{version}-win32-x64.zip']
+          archives=[f'WASH-v{version}-linux-x64.tar.gz',f'WASH-v{version}-win32-x64.zip',
+                    f'WASH-v{version}-windows-x64-setup.exe',f'wash-ssh_{version}_amd64.deb',
+                    f'wash-ssh-{version}-1.x86_64.rpm',f'WASH-v{version}-linux-x86_64.AppImage']
           expected=set(archives+[name+'.sha256' for name in archives])
           assert {p.name for p in Path('.').iterdir()}==expected
           for name in archives:
               assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==Path(name+'.sha256').read_text().split()[0]
           with zipfile.ZipFile(archives[1]) as z: assert z.testzip() is None
           with tarfile.open(archives[0]) as t: assert t.getmembers()
-          print('Verified both native archives and SHA-256 checksums')
+          signatures=[(archives[2],b'MZ'),(archives[3],b'!<arch>\n'),(archives[4],bytes.fromhex('edabeedb')),
+                      (archives[5],b'\x7fELF')]
+          for name,magic in signatures:
+              with open(name,'rb') as f: assert f.read(len(magic))==magic
+          print('Verified all six package formats and SHA-256 checksums')
           PY
           gh release upload "$WASH_TAG" ./* --clobber
           gh release edit "$WASH_TAG" --draft=false --prerelease --latest=false

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=WASH
+GenericName=SSH Workspace
+Comment=Your servers. One terminal.
+Exec=wash-ssh
+Icon=wash-ssh
+Terminal=true
+StartupNotify=false
+Categories=Network;RemoteAccess;
+Keywords=SSH;servers;terminal;split;workspace;

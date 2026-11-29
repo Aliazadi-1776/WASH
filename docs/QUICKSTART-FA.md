@@ -1,5 +1,20 @@
 # راهنمای سریع WASH
 
+## بسته‌های نصب آماده
+
+از [Releases](https://github.com/Aliazadi-1776/WASH/releases) نسخهٔ متناسب سیستم را بگیر: **EXE** نصاب ویندوز است و آیکن Start و گزینهٔ میانبر دسکتاپ دارد؛ **DEB** برای اوبونتو 24.04 و سیستم‌های سازگار؛ **RPM** برای Fedora سازگار؛ **AppImage** تک‌فایلی است. برنامه به نصب Node یا کامپایلر نیاز ندارد؛ OpenSSH سیستم لازم است. بسته‌های لینوکس به glibc حداقل 2.39 نیاز دارند. حذف برنامه، پروفایل‌ها و رمزهای کلیددان را پاک نمی‌کند.
+
+```sh
+sudo apt install ./wash-ssh_0.6.1_amd64.deb
+# یا در Fedora:
+sudo dnf install ./wash-ssh-0.6.1-1.x86_64.rpm
+# یا تک‌فایلی:
+chmod +x WASH-v0.6.1-linux-x86_64.AppImage
+./WASH-v0.6.1-linux-x86_64.AppImage
+```
+
+اگر FUSE نصب نیست، آرگومان `--appimage-extract-and-run` را بده. در ویندوز فایل `WASH-v0.6.1-windows-x64-setup.exe` را اجرا کن و بعد WASH را از Start باز کن. نصب خود WASH ادمین لازم ندارد.
+
 ## نصب و اجرای مستقل از اپ
 
 سورس عمومی: [Aliazadi-1776/WASH](https://github.com/Aliazadi-1776/WASH). به Rust/Cargo حداقل 1.89، Node حداقل 26.4، npm و OpenSSH نیاز داری. در ویندوز ابزار C++ برای Rust MSVC هم لازم است.

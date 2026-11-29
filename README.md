@@ -15,7 +15,7 @@ WASH runs inside your terminal. Rust owns PTYs and system OpenSSH; TypeScript an
 OpenTUI render the workspace and native VT screens. You can build and run it
 straight from source. Installing an app launcher is optional.
 
-**v0.6.0 is a development preview.** SSH workspaces, profiles and layouts are
+**v0.6.1 is a development preview.** SSH workspaces, profiles and layouts are
 implemented. The dual-pane SFTP file manager and transfer queue are still planned.
 The project is progressing toward the [WASH 1.0 blueprint](blueprint/README.md).
 
@@ -57,19 +57,19 @@ macOS are not release targets yet. The CI badge links to the actual run results.
 
 ## Download and run
 
-Portable preview packages are published on the [Releases page](https://github.com/Aliazadi-1776/WASH/releases).
-They include the compiled Rust engine, TUI, production modules and Node runtime.
-You still need the **system OpenSSH client**. No Rust compiler, npm install or
-app-menu installation is needed to run a portable package.
+Native installers and portable packages are available on the [Releases page](https://github.com/Aliazadi-1776/WASH/releases). They include Node, the compiled Rust engine and TUI; you do not need npm or a compiler to use them. System OpenSSH is still required.
 
-1. Download the archive for your OS and its `.sha256` file.
-2. Check the archive hash; extract the entire directory to a permanent location.
-3. Linux: run `./bin/wash-ssh`. Windows: run `.\bin\wash-ssh.cmd` in PowerShell.
-4. Optional: install the app icon as described below.
+| Download | Install / run |
+|---|---|
+| `WASH-v0.6.1-windows-x64-setup.exe` | Run the per-user installer, then open **WASH** from Start. Optional desktop icon. No admin rights for WASH installation. |
+| `wash-ssh_0.6.1_amd64.deb` | `sudo apt install ./wash-ssh_0.6.1_amd64.deb` |
+| `wash-ssh-0.6.1-1.x86_64.rpm` | `sudo dnf install ./wash-ssh-0.6.1-1.x86_64.rpm` |
+| `WASH-v0.6.1-linux-x86_64.AppImage` | `chmod +x WASH-v0.6.1-linux-x86_64.AppImage`, then execute it. |
+| Windows `.zip` / Linux `.tar.gz` | Extract the whole folder; run `bin/wash-ssh.cmd` / `bin/wash-ssh`. |
 
-Linux packages are built on Ubuntu 24.04/glibc; older glibc distributions may need
-a source build. Windows packages are unsigned preview builds. Keep all extracted
-files together. Package SHA-256 checksums detect corruption; they are not a signature.
+Verify the accompanying `.sha256` file. DEB/RPM packages add `wash-ssh` to PATH and install the app-menu entry and pixel icon. Native Linux packages use `/usr/lib/wash`; they do not overwrite the unrelated system `wash` utility. Debian package dependencies include the OpenSSH client. The EXE installer installs under `%LOCALAPPDATA%/Programs/WASH` by default and provides a standard uninstaller. Removing any native package retains profiles/keyring entries and user-created files.
+
+Linux binaries require glibc ≥2.39; Ubuntu 24.04 and Fedora 44 are the installation-test targets. Older distributions need a source build. The AppImage is relocatable and opens an existing terminal when started from a file manager; from a terminal it uses that terminal. If FUSE is unavailable, run `./WASH-v0.6.1-linux-x86_64.AppImage --appimage-extract-and-run`. It needs system OpenSSH and the usual C++/atomic system libraries. Windows x64 installers are unsigned preview builds. The Windows engine includes its C runtime, so it does not require a separate Visual C++ runtime installation. SHA-256 checksums detect corruption; they are not signatures.
 
 ## Build from source — no app installation required
 
@@ -107,6 +107,7 @@ Use native PowerShell/Windows Terminal for the Windows build. WSL follows the
 Linux instructions and uses Linux SSH/config/credentials. `npm run build:release`
 compiles an optimized engine. `npm run package` creates a portable archive under
 `deliverables/` using that release engine and the current official Node runtime.
+Then `npm run package:installers` builds EXE on Windows (Inno Setup 6 required), or DEB/RPM/AppImage on Linux (`dpkg-deb`, `rpmbuild`, `desktop-file-validate`, `mksquashfs` required). AppImage tools are downloaded from official upstream releases and checked against committed SHA-256 pins; changed upstream binaries fail closed. `npm run test:installers` exercises real install/run/uninstall in disposable Windows CI and Ubuntu/Fedora containers, plus AppImage execution.
 
 ## Optional: add WASH to your apps
 

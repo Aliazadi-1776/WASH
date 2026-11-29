@@ -1,6 +1,6 @@
 {
   "name": "wash-workspace",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,7 +16,9 @@
     "test:portable": "node scripts/test.mjs portable",
     "install:app": "node scripts/install.mjs",
     "uninstall:app": "node scripts/install.mjs --uninstall",
-    "package": "node scripts/package.mjs"
+    "package": "node scripts/package.mjs",
+    "package:installers": "node scripts/build-installers.mjs",
+    "test:installers": "node scripts/test-installers.mjs"
   },
   "dependencies": {
     "@opentui/core": "0.9.9",
