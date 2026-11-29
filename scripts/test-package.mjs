@@ -15,6 +15,30 @@ function run(program, args, extra = {}) {
 }
 if (run(node, ['scripts/launch.mjs', '--version']).trim() !== `WASH ${version}`) throw new Error('Packaged CLI version mismatch.');
 if (run(join(stage, 'lib', windows ? 'wash-engine.exe' : 'wash-engine'), ['--version']).trim() !== `wash-engine ${version}`) throw new Error('Packaged engine version mismatch.');
+if (windows) {
+  // The CI image already has Visual C++ installed. Audit PE imports as well as
+  // running the app, so that dependency cannot accidentally hide on the runner.
+  const data = await readFile(join(stage, 'lib/wash-engine.exe'));
+  const pe = data.readUInt32LE(0x3c), optional = pe + 24;
+  const directory = optional + (data.readUInt16LE(optional) === 0x20b ? 112 : 96);
+  const sections = optional + data.readUInt16LE(pe + 20);
+  const offset = rva => {
+    for (let i = 0; i < data.readUInt16LE(pe + 6); i++) {
+      const section = sections + i * 40;
+      const address = data.readUInt32LE(section + 12);
+      const size = Math.max(data.readUInt32LE(section + 8), data.readUInt32LE(section + 16));
+      if (rva >= address && rva < address + size) return data.readUInt32LE(section + 20) + rva - address;
+    }
+    throw new Error('Invalid PE import address.');
+  };
+  const imports = [];
+  for (let descriptor = offset(data.readUInt32LE(directory + 8)); data.readUInt32LE(descriptor + 12); descriptor += 20) {
+    const start = offset(data.readUInt32LE(descriptor + 12));
+    imports.push(data.toString('ascii', start, data.indexOf(0, start)));
+  }
+  if (imports.some(name => /vcruntime|msvcp\d|msvcr\d/iu.test(name))) throw new Error(`Portable engine requires a separate Visual C++ runtime: ${imports.join(', ')}`);
+  console.log('PASS: Windows engine imports only system libraries; no separate Visual C++ runtime');
+}
 const output = run(join(root, 'target/debug/examples', windows ? 'host-smoke.exe' : 'host-smoke'), [stage], { WASH_NODE: node });
 if (!output.includes('PASS:')) throw new Error(output);
 console.log(`PASS: ${process.platform}/${process.arch} portable runtime, CLI, engine and real host PTY/ConPTY`);
