@@ -42,7 +42,7 @@ loopback test server. No production server or credential appears in the image.*
 - **Persistence:** atomic versioned profile/layout files. Reopening a layout starts
   fresh SSH sessions; it does not restore remote processes or terminal contents.
 - **System SSH security:** existing keys, agent and config, normal host-key checks
-  and interactive password/MFA prompts. Optional saved passwords use Linux Secret Service.
+  and interactive password/MFA prompts. Optional saved passwords use Linux Secret Service or Windows Credential Manager.
 
 ## Linux and Windows
 
@@ -51,7 +51,7 @@ loopback test server. No production server or credential appears in the image.*
 | Build from source; run in an existing terminal | Supported | Native build/ConPTY lane in CI |
 | Desktop app with `_W` icon | Native GTK4/VTE window | Native app/console launcher; CI validates it |
 | SSH, tabs, splits, zoom, profiles and layout metadata | Supported | Covered by native platform tests |
-| Saved password auto-login | Secret Service / GNOME Keyring | Not implemented yet; use keys/agent or type the password |
+| Saved password auto-login | Secret Service / GNOME Keyring | Native Windows Credential Manager |
 | Full Bash/Zsh/Vim/Neovim/htop/Nano/tmux acceptance suite | Tested over loopback OpenSSH | Remote editor acceptance not yet certified |
 | SFTP / transfer queue | Planned | Planned |
 
@@ -267,7 +267,7 @@ bounded to 1 MiB, and a delayed paste is cancelled when focus changes.
 
 ## Passwords, keys and config
 
-On **Linux**, Servers → select profile → F2/Edit → **Password (save)** → Save
+On **Linux and Windows**, Servers → select profile → F2/Edit → **Password (save)** → Save
 (or F5 to save/connect). This switches authentication to Password. Later opening
 the saved profile uses the password automatically, including inside a split.
 
@@ -279,9 +279,11 @@ password field stays empty with “Password saved”; blank keeps the previous v
 Forget saved password removes it on Save. Duplicating a profile does not copy its
 password. Changing its endpoint/auth invalidates the old credential binding.
 
-On **Windows**, saved password storage is not implemented in this preview. Use
-normal OpenSSH keys/agent or select Password and type it in the pane each time.
-Trying to save a password reports that limitation; it never writes one to config.
+On **Windows**, the same field saves a user-scoped Generic Credential in
+**Windows Credential Manager**, protected by Windows. No extra utility or admin
+rights are needed. Double-clicking the saved server uses it automatically, also
+in another tab or split. Forget/delete removes its WASH credential; an unavailable
+vault falls back to hidden interactive entry. Keys/agent remain available.
 
 | Setting | Location / meaning |
 |---|---|
@@ -335,6 +337,6 @@ blueprint/          Original product and design references, unchanged
 
 See the [architecture](docs/ARCHITECTURE.md), [roadmap](docs/IMPLEMENTATION-ROADMAP.md)
 and [changelog](CHANGELOG.md). SFTP/transfer queue, configurable shortcuts/settings,
-Windows secure saved passwords and wider platform/failure/performance hardening
+wider platform/failure/performance hardening
 remain open. This repository currently declares no application/blueprint license;
 see [third-party notices](THIRD-PARTY-NOTICES.md) before redistributing.

@@ -5,9 +5,17 @@ use crate::credentials::{self, Binding};
 #[cfg(unix)]
 use std::io::Read;
 use std::io::Write;
+#[cfg(not(windows))]
 use zeroize::Zeroizing;
 
+#[cfg(windows)]
+#[path = "askpass_windows.rs"]
+mod windows;
+#[cfg(windows)]
+pub use windows::Ticket;
+#[cfg(not(windows))]
 pub struct Ticket(std::path::PathBuf);
+#[cfg(not(windows))]
 impl Ticket {
     pub fn new() -> Result<Self, String> {
         #[cfg(unix)]
@@ -37,6 +45,7 @@ impl Ticket {
         self.0.join("used")
     }
 }
+#[cfg(not(windows))]
 impl Drop for Ticket {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(self.marker());
@@ -74,7 +83,11 @@ fn claim_path(path: &std::path::Path) -> bool {
             .open(path)
             .is_ok()
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        windows::claim(path)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = path;
         false
@@ -170,7 +183,9 @@ fn read_tty(prompt: &str, echo: bool) -> std::io::Result<Zeroizing<Vec<u8>>> {
     }
     Ok(reply)
 }
-#[cfg(not(unix))]
+#[cfg(windows)]
+use windows::read_tty;
+#[cfg(not(any(unix, windows)))]
 fn read_tty(_prompt: &str, _echo: bool) -> std::io::Result<Zeroizing<Vec<u8>>> {
     Err(std::io::ErrorKind::Unsupported.into())
 }
@@ -203,7 +218,17 @@ mod tests {
         assert!(!path.exists());
     }
     #[test]
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    fn windows_ticket_is_one_use_and_disappears_with_its_session() {
+        let ticket = Ticket::new().unwrap();
+        let marker = ticket.marker();
+        assert!(claim_path(&marker));
+        assert!(!claim_path(&marker));
+        drop(ticket);
+        assert!(!claim_path(&marker));
+    }
+    #[test]
+    #[cfg(not(any(unix, windows)))]
     fn unsupported_saved_passwords_fail_explicitly() {
         assert!(Ticket::new().is_err());
     }

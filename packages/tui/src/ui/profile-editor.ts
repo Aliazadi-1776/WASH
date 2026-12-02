@@ -33,7 +33,7 @@ export class ProfileEditor {
         });
         for(const input of this.inputs)input.placeholderColor=palette.muted;
         this.root.add(new TextRenderable(ctx,{position:"absolute",left:1,top:9,width:18,height:1,content:"Password (save)",fg:palette.muted,selectable:false}));
-        this.password=new SecretInput(ctx,{id:"profile-password",position:"absolute",left:20,top:9,width:48,placeholder:"Enter once · saved in desktop keyring",textColor:palette.text,backgroundColor:palette.surface,focusedBackgroundColor:palette.active,placeholderColor:palette.muted},()=>{if(this.password.hasSecret){this.auth.setSelectedIndex(3);this.forget=false;this.password.placeholder=this.credential?"Password saved · leave blank to keep it":"Enter once · saved in desktop keyring";}},()=>{this.error.content="Password: at most 1023 UTF-8 bytes; no control characters.";});
+        this.password=new SecretInput(ctx,{id:"profile-password",position:"absolute",left:20,top:9,width:48,placeholder:"Enter once · saved in OS credential vault",textColor:palette.text,backgroundColor:palette.surface,focusedBackgroundColor:palette.active,placeholderColor:palette.muted},()=>{if(this.password.hasSecret){this.auth.setSelectedIndex(3);this.forget=false;this.password.placeholder=this.credential?"Password saved · leave blank to keep it":"Enter once · saved in OS credential vault";}},()=>{this.error.content="Password: at most 1023 UTF-8 bytes; no control characters.";});
         this.password.on(InputRenderableEvents.ENTER,()=>{void this.commit(false);});this.root.add(this.password);
         this.root.add(new TextRenderable(ctx, { left: 1, top: 10, position: "absolute", height: 1, content: "Authentication", fg: palette.muted, selectable: false }));
         this.auth = new SelectRenderable(ctx, { id: "profile-auth", left: 20, top: 10, position: "absolute", width: 48, height: 1, showDescription: false, options: [{ name: "Automatic · SSH config / agent", description: "", value: "auto" }, { name: "Key file · choose a key path above", description: "", value: "key" }, { name: "SSH agent", description: "", value: "agent" }, { name: "Password · enter once above to save", description: "", value: "password" }], textColor: palette.text, selectedTextColor: palette.amber, backgroundColor: palette.surface, selectedBackgroundColor: palette.surface, onMouseDown: e => { if (e.button === 0) {
@@ -61,7 +61,7 @@ export class ProfileEditor {
     }
     show(connection?: Connection, profile?: Profile): void {
         this.id = profile?.id ?? randomUUID();
-        this.credential=profile?.credential;this.forget=false;this.password.clearSecret();this.password.placeholder=this.credential?"Password saved · leave blank to keep it":"Enter once · saved in desktop keyring";this.forgetButton.visible=!!this.credential;
+        this.credential=profile?.credential;this.forget=false;this.password.clearSecret();this.password.placeholder=this.credential?"Password saved · leave blank to keep it":"Enter once · saved in OS credential vault";this.forgetButton.visible=!!this.credential;
         this.busy = false;
         this.title.content = profile ? "Edit server" : "Save a server";
         const value = profile ?? connection;
