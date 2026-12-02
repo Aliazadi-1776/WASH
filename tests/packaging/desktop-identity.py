@@ -55,7 +55,7 @@ while not (directory / 'release').exists():
                 deadline = time.monotonic() + 12
                 while not ((directory / 'ready').exists() and f'set_app_id("{APP_ID}")' in log.read_text()):
                     if process.poll() is not None:
-                        raise RuntimeError(f'Host exited before opening the diagnostic: {process.returncode}')
+                        raise RuntimeError(f'Host exited before opening the diagnostic: {process.returncode}\n{log.read_text()[-4000:]}')
                     if time.monotonic() > deadline:
                         raise RuntimeError('Host did not start a PTY with the WASH Wayland app id within 12 seconds')
                     time.sleep(0.05)
