@@ -1,5 +1,5 @@
 // Optional per-user app/CLI integration. The terminal application runs without it.
-import { mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, copyFile, rm, access } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,21 +69,30 @@ if (values.uninstall) {
   if (windows) {
     const wrapper = join(prefix, 'bin/wash-ssh.cmd');
     await put(wrapper, `@echo off\r\ncall "${join(root, 'bin/wash-ssh.cmd')}" %*\r\nexit /b %errorlevel%\r\n`);
+    await put(join(prefix, 'bin/wash-app.cmd'), `@echo off\r\ncall "${join(root, 'bin/wash-app.cmd')}" %*\r\nexit /b %errorlevel%\r\n`);
     const icon = join(prefix, 'share/wash/wash.ico');
     await copy(join(root, 'assets/wash.ico'), icon);
     if (!values['no-desktop']) {
+      const appExe = await (async () => {
+        for (const file of ['bin/wash-app.exe', 'target/debug/wash-app.exe', 'target/release/wash-app.exe']) {
+          const path = join(root, file);
+          if (await access(path).then(() => true, () => false)) return path;
+        }
+        throw new Error('Build WASH first: npm run build');
+      })();
       const menu = resolve(values['desktop-dir'] ?? join(process.env.APPDATA ?? join(homedir(), 'AppData/Roaming'), 'Microsoft/Windows/Start Menu/Programs'));
       await mkdir(menu, { recursive: true });
       const shortcut = join(menu, 'WASH.lnk');
       powershell(`
         $s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:WASH_INSTALL_SHORTCUT);
-        $s.TargetPath=$env:ComSpec;
-        $s.Arguments='/d /s /c ""' + $env:WASH_INSTALL_WRAPPER + '""';
+        $s.TargetPath=$env:WASH_INSTALL_APP;
         $s.WorkingDirectory=$env:USERPROFILE;
         $s.IconLocation=$env:WASH_INSTALL_ICON;
         $s.Description='WASH — Your servers. One terminal.';
         $s.Save();
-      `, { WASH_INSTALL_SHORTCUT: shortcut, WASH_INSTALL_WRAPPER: wrapper, WASH_INSTALL_ICON: icon });
+      `, { WASH_INSTALL_SHORTCUT: shortcut, WASH_INSTALL_APP: appExe, WASH_INSTALL_ICON: icon });
+      const identity = spawnSync(appExe, ['--set-shortcut-id', shortcut], { stdio: 'ignore' });
+      if (identity.error || identity.status !== 0) throw new Error('Could not register the WASH shortcut application identity.');
       await record(shortcut);
     }
   } else {

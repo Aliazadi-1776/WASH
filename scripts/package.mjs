@@ -27,6 +27,7 @@ for (const directory of ['bin', 'assets', 'docs', 'packages/tui/dist']) {
     recursive: true, filter: source => !source.endsWith('WORK-STATE.md') && !source.endsWith('.test.js') && !/[\\/]upstream-[^/\\]*\.txt$/u.test(source),
   });
 }
+if (windows) await copyFile(join(root, 'target', profile, 'wash-app.exe'), join(stage, 'bin/wash-app.exe'));
 await mkdir(join(stage, 'scripts'), { recursive: true });
 for (const file of ['launch.mjs', 'install.mjs']) await copyFile(join(root, 'scripts', file), join(stage, 'scripts', file));
 const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));

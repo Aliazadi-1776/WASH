@@ -18,26 +18,29 @@ if (run(join(stage, 'lib', windows ? 'wash-engine.exe' : 'wash-engine'), ['--ver
 if (windows) {
   // The CI image already has Visual C++ installed. Audit PE imports as well as
   // running the app, so that dependency cannot accidentally hide on the runner.
-  const data = await readFile(join(stage, 'lib/wash-engine.exe'));
-  const pe = data.readUInt32LE(0x3c), optional = pe + 24;
-  const directory = optional + (data.readUInt16LE(optional) === 0x20b ? 112 : 96);
-  const sections = optional + data.readUInt16LE(pe + 20);
-  const offset = rva => {
-    for (let i = 0; i < data.readUInt16LE(pe + 6); i++) {
-      const section = sections + i * 40;
-      const address = data.readUInt32LE(section + 12);
-      const size = Math.max(data.readUInt32LE(section + 8), data.readUInt32LE(section + 16));
-      if (rva >= address && rva < address + size) return data.readUInt32LE(section + 20) + rva - address;
+  for (const binary of ['lib/wash-engine.exe', 'bin/wash-app.exe']) {
+    const data = await readFile(join(stage, binary));
+    const pe = data.readUInt32LE(0x3c), optional = pe + 24;
+    const directory = optional + (data.readUInt16LE(optional) === 0x20b ? 112 : 96);
+    const sections = optional + data.readUInt16LE(pe + 20);
+    if (binary === 'bin/wash-app.exe' && data.readUInt16LE(optional + 68) !== 2) throw new Error('WASH desktop launcher is not a GUI subsystem executable.');
+    const offset = rva => {
+      for (let i = 0; i < data.readUInt16LE(pe + 6); i++) {
+        const section = sections + i * 40;
+        const address = data.readUInt32LE(section + 12);
+        const size = Math.max(data.readUInt32LE(section + 8), data.readUInt32LE(section + 16));
+        if (rva >= address && rva < address + size) return data.readUInt32LE(section + 20) + rva - address;
+      }
+      throw new Error('Invalid PE import address.');
+    };
+    const imports = [];
+    for (let descriptor = offset(data.readUInt32LE(directory + 8)); data.readUInt32LE(descriptor + 12); descriptor += 20) {
+      const start = offset(data.readUInt32LE(descriptor + 12));
+      imports.push(data.toString('ascii', start, data.indexOf(0, start)));
     }
-    throw new Error('Invalid PE import address.');
-  };
-  const imports = [];
-  for (let descriptor = offset(data.readUInt32LE(directory + 8)); data.readUInt32LE(descriptor + 12); descriptor += 20) {
-    const start = offset(data.readUInt32LE(descriptor + 12));
-    imports.push(data.toString('ascii', start, data.indexOf(0, start)));
+    if (imports.some(name => /vcruntime|msvcp\d|msvcr\d/iu.test(name))) throw new Error(`${binary} requires a separate Visual C++ runtime: ${imports.join(', ')}`);
   }
-  if (imports.some(name => /vcruntime|msvcp\d|msvcr\d/iu.test(name))) throw new Error(`Portable engine requires a separate Visual C++ runtime: ${imports.join(', ')}`);
-  console.log('PASS: Windows engine imports only system libraries; no separate Visual C++ runtime');
+  console.log('PASS: Windows engine and GUI launcher import only system libraries; no separate Visual C++ runtime');
 }
 const output = run(join(root, 'target/debug/examples', windows ? 'host-smoke.exe' : 'host-smoke'), [stage], { WASH_NODE: node });
 if (!output.includes('PASS:')) throw new Error(output);

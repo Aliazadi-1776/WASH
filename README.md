@@ -129,7 +129,12 @@ dock icon belong to that terminal. After upgrading, open a new WASH window from
 the menu; existing terminal windows keep their original identity and sessions.
 
 On Windows this installs a per-user Start-menu shortcut and icon under
-`%LOCALAPPDATA%/Programs/WASH`. To also add the CLI launcher to your user PATH:
+`%LOCALAPPDATA%/Programs/WASH`. The menu opens the native `wash-app.exe` launcher:
+a dedicated system console with WASH's embedded pixel icon, window icons and
+AppUserModelID. It uses Windows' built-in console host without changing your
+default terminal. From source you can also use `.\bin\wash-app.cmd`; the portable
+ZIP includes `bin\wash-app.exe`. `.\bin\wash-ssh.cmd` runs inside your current
+terminal. To also add the CLI launcher to your user PATH:
 
 ```powershell
 npm run install:app -- --path

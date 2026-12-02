@@ -9,7 +9,14 @@ On a real Wayland desktop, `python3 tests/packaging/desktop-identity.py` tests t
 installed Ptyxis host, its protocol app id, a real host PTY and foreground lifetime.
 It uses a temporary diagnostic bundle and never opens personal SSH profiles.
 Linux CI repeats the real-window test with foot in a private headless Weston
-compositor (`sh tests/packaging/desktop-ci.sh`), without using a desktop session.
+compositor under Xvfb (`xvfb-run -a sh tests/packaging/desktop-ci.sh`), without using a desktop session.
+
+Windows source and installed-app tests run `tests/packaging/windows-desktop.ps1`.
+It compares the EXE's shell-extracted icon with the ICO, opens a dedicated native
+console, reads back its AppUserModelID and large/small window icon handles, checks
+real console input/output handles and executes the actual Node CLI. Source and
+Inno shortcuts target the GUI launcher and share its application identity. The
+regular CLI/ConPTY suite continues to verify SSH and interactive terminal behavior.
 
 Local Linux verification for 0.6.2 (2026-12-02): 18 Rust, 10 TypeScript/native,
 11 portable/launcher and 64 integration tests passed, with no failures or skips.

@@ -15,11 +15,12 @@ try {
     if ($LASTEXITCODE -ne 0 -or $actual -ne "WASH $Version") { throw 'Installed CLI did not run' }
     $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'WASH.lnk'
     $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($menu)
-    if ($shortcut.TargetPath -ne (Join-Path $install 'bin\wash-ssh.cmd')) { throw 'Start-menu target incorrect' }
+    if ($shortcut.TargetPath -ne (Join-Path $install 'bin\wash-app.exe')) { throw 'Start-menu target incorrect' }
     if ($shortcut.IconLocation -notlike '*\assets\wash.ico*') { throw 'Pixel icon is missing' }
     $env:WASH_NODE = $runtime
     & (Join-Path $Root 'target\debug\examples\host-smoke.exe') $install
     if ($LASTEXITCODE -ne 0) { throw 'Installed app failed the native ConPTY test' }
+    & (Join-Path $Root 'tests\packaging\windows-desktop.ps1') -Root $install
     Set-Content -LiteralPath (Join-Path $install 'user-note.txt') -Value 'keep user-created file'
     $uninstaller = Join-Path $install 'unins000.exe'
     $process = Start-Process $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru

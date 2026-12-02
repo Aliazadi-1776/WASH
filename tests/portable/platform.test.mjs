@@ -35,6 +35,12 @@ test('source CLI works without app installation; app installer handles spaces an
   } else {
     const link = join(desktop, 'WASH.lnk');
     assert.ok((await readFile(link)).length > 100);
+    const identity = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:WASH_TEST_LINK); $s.TargetPath; (New-Object -ComObject Shell.Application).NameSpace((Split-Path $env:WASH_TEST_LINK)).ParseName((Split-Path $env:WASH_TEST_LINK -Leaf)).ExtendedProperty("System.AppUserModel.ID")'], {
+      env: { ...process.env, WASH_TEST_LINK: link }, encoding: 'utf8',
+    });
+    assert.match(identity, /wash-app\.exe/u);
+    assert.match(identity, /io\.github\.aliazadi1776\.Wash/u);
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'tests/packaging/windows-desktop.ps1'), '-Root', root], { stdio: 'inherit' });
     // cmd.exe's /s quoting rules require the outer quote pair as well.
     const result = execFileSync('cmd.exe', ['/d', '/s', '/c', `""${wrapper}" --version"`], { encoding: 'utf8', windowsVerbatimArguments: true });
     assert.match(result, /WASH 0\.6\.2/u);

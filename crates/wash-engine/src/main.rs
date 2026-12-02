@@ -1,6 +1,10 @@
 mod askpass;
 mod config;
 mod credentials;
+#[cfg(windows)]
+mod desktop_properties;
+#[cfg(windows)]
+mod desktop_windows;
 mod protocol;
 mod session;
 mod ssh;
@@ -227,6 +231,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn main() {
+    #[cfg(windows)]
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--desktop-window")
+    {
+        match desktop_windows::run(std::env::args_os().skip(2)) {
+            Ok(code) => std::process::exit(code),
+            Err(error) => {
+                let args: Vec<_> = std::env::args_os().collect();
+                if args.get(3).is_some_and(|arg| arg == "--desktop-check")
+                    && let Some(report) = args.get(4)
+                {
+                    let _ = std::fs::write(report, json!({"error": error.to_string()}).to_string());
+                }
+                eprintln!("WASH desktop: {error}");
+                std::process::exit(1);
+            }
+        }
+    }
     if let Some(success) = askpass::invoked() {
         std::process::exit(if success { 0 } else { 1 });
     }

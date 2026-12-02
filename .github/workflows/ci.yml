@@ -55,7 +55,7 @@ jobs:
           WASH_TEST_PYTHON: python
       - name: Real Wayland window identity, host PTY and foreground lifetime
         if: runner.os == 'Linux'
-        run: sh tests/packaging/desktop-ci.sh
+        run: xvfb-run -a sh tests/packaging/desktop-ci.sh
       - name: Real host PTY / ConPTY startup, keyboard, resize and cleanup
         run: cargo run --locked --example host-smoke -- "${{ github.workspace }}"
         env:

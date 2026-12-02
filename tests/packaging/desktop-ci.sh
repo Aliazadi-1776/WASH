@@ -14,8 +14,9 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 chmod 700 "$wash_runtime"
 export XDG_RUNTIME_DIR="$wash_runtime" WAYLAND_DISPLAY=wayland-wash-ci
-unset DISPLAY
-weston --backend=headless-backend.so --use-pixman --socket="$WAYLAND_DISPLAY" --idle-time=0 --log="$wash_runtime/weston.log" >/dev/null 2>&1 &
+# The X11 backend provides a real wl_seat. Weston's headless backend has none,
+# which correctly makes older supported foot versions refuse keyboardless windows.
+weston --backend=x11-backend.so --use-pixman --socket="$WAYLAND_DISPLAY" --idle-time=0 --log="$wash_runtime/weston.log" >/dev/null 2>&1 &
 wash_compositor=$!
 wash_attempt=0
 until [ -S "$wash_runtime/$WAYLAND_DISPLAY" ]; do
