@@ -256,7 +256,7 @@ processes. See [all controls and modal behavior](docs/KEYBOARD.md).
 ## SFTP file manager
 
 Choose **Files** in the toolbar, or press **F12**, release it, then **F**.
-The first open uses the current SSH server. **F4** selects a saved server; its
+The first open uses the current SSH server. **F4** selects the current SSH server or a saved server; its
 saved password, key, agent and SSH configuration work here too. Each pane keeps
 its directory, history, filter and selection. Reopening retains the chosen SFTP
 server and refreshes the directories. The other pane's directory is the transfer

@@ -12,6 +12,7 @@ import { EngineClient } from '../../packages/tui/dist/ipc/client.js';
 import { WashApp } from '../../packages/tui/dist/app.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
+const {version}=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
 const engine = join(root, 'target/debug', process.platform === 'win32' ? 'wash-engine.exe' : 'wash-engine');
 const run = (file, args) => execFileSync(process.execPath, [join(root, file), ...args], { cwd: root, encoding: 'utf8' });
 test('source CLI works without app installation; app installer handles spaces and preserves edited files', async t => {
@@ -19,7 +20,7 @@ test('source CLI works without app installation; app installer handles spaces an
   t.after(() => rm(directory, { recursive: true, force: true }));
   const prefix = join(directory, 'install');
   const desktop = join(directory, 'menu');
-  assert.match(run('scripts/launch.mjs', ['--version']), /^WASH 0\.8\.0/mu);
+  assert.equal(run('scripts/launch.mjs', ['--version']).trim(), `WASH ${version}`);
   assert.match(run('scripts/launch.mjs', ['--help']), /Ctrl\+Space/u);
   run('scripts/install.mjs', ['--prefix', prefix, '--desktop-dir', desktop]);
   const wrapper = join(prefix, 'bin', process.platform === 'win32' ? 'wash-ssh.cmd' : 'wash-ssh');
@@ -30,8 +31,8 @@ test('source CLI works without app installation; app installer handles spaces an
     assert.match(contents, /StartupWMClass=io\.github\.aliazadi1776\.Wash/u);
     assert.match(contents, /Exec=.*wash-app/u);
     execFileSync('desktop-file-validate', [entry]);
-    assert.match(execFileSync(wrapper, ['--version'], { encoding: 'utf8' }), /^WASH 0\.8\.0/mu);
-    assert.match(execFileSync(join(prefix, 'bin/wash-app'), ['--version'], { encoding: 'utf8' }), /^WASH 0\.8\.0/mu);
+    assert.equal(execFileSync(wrapper, ['--version'], { encoding: 'utf8' }).trim(), `WASH ${version}`);
+    assert.equal(execFileSync(join(prefix, 'bin/wash-app'), ['--version'], { encoding: 'utf8' }).trim(), `WASH ${version}`);
   } else {
     const link = join(desktop, 'WASH.lnk');
     assert.ok((await readFile(link)).length > 100);
@@ -43,7 +44,7 @@ test('source CLI works without app installation; app installer handles spaces an
     execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'tests/packaging/windows-desktop.ps1'), '-Root', root], { stdio: 'inherit' });
     // cmd.exe's /s quoting rules require the outer quote pair as well.
     const result = execFileSync('cmd.exe', ['/d', '/s', '/c', `""${wrapper}" --version"`], { encoding: 'utf8', windowsVerbatimArguments: true });
-    assert.match(result, /WASH 0\.8\.0/u);
+    assert.ok(result.includes(`WASH ${version}`));
   }
   await writeFile(wrapper, 'user-edited launcher');
   run('scripts/install.mjs', ['--prefix', prefix, '--uninstall']);

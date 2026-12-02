@@ -109,7 +109,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
         until(&receiver, &mut writer, b"Connect to a server")?;
         leader(&mut writer)?;
-        until(&receiver, &mut writer, b"Server beside")?;
+        // The native renderer patches unchanged cells, so use the new prefix
+        // label instead of expecting a repainted sentence from the previous UI.
+        until(&receiver, &mut writer, b"F Files")?;
         writer.write_all(b"h")?;
         until(&receiver, &mut writer, b"Alt+Arrow")?;
         escape(&mut writer)?;
@@ -122,7 +124,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })?;
         std::thread::sleep(Duration::from_millis(200));
         leader(&mut writer)?;
-        until(&receiver, &mut writer, b"Server beside")?;
+        until(&receiver, &mut writer, b"F Files")?;
         writer.write_all(b"q")?;
         until(&receiver, &mut writer, b"\x1b[?1049l")?;
         let deadline = Instant::now() + Duration::from_secs(8);

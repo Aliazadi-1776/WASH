@@ -217,7 +217,7 @@ export class WashApp {
   openFiles():void{if(this.files.visible){this.files.hide();return;}if(this.form.root.visible)this.active.draft=this.form.draft();this.form.hide();this.menu.hide();this.tabMenu.hide();this.layoutMenu.hide();this.help.visible=false;this.files.show(this.active.connection);}
   private chooseSavedForFiles():void{
     const profiles=this.library.profiles;
-    this.commands.show([...profiles.map(profile=>({id:`file-server-${profile.id}`,label:profile.name,hint:profile.target,keywords:`${profile.target} ${profile.group}`,run:()=>this.files.model.connect(connectionOf(profile))})),{id:'file-new-connection',label:'Connect to another server…',run:()=>this.showConnection()}],{title:'SFTP · saved servers',placeholder:'Search server name or host…',emptyText:'No matching servers.',footer:'↑↓ choose · Enter open SFTP · Esc back to files',dismiss:()=>this.focusActive()});
+    this.commands.show([...(this.active.connection?[{id:'file-current-server',label:'Current SSH server',hint:this.active.connection.target,run:()=>this.files.model.connect(this.active.connection!)}]:[]),...profiles.map(profile=>({id:`file-server-${profile.id}`,label:profile.name,hint:profile.target,keywords:`${profile.target} ${profile.group}`,run:()=>this.files.model.connect(connectionOf(profile))})),{id:'file-new-connection',label:'Connect to another server…',run:()=>this.showConnection()}],{title:'SFTP · saved servers',placeholder:'Search server name or host…',emptyText:'No matching servers.',footer:'↑↓ choose · Enter open SFTP · Esc back to files',dismiss:()=>this.focusActive()});
   }
   private chooseSavedForPane():void{
     const pane=this.active,focused=this.form.inputs.find(input=>input.focused);
