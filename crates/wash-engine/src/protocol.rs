@@ -141,6 +141,9 @@ pub enum Command {
     SshImport {
         path: Option<String>,
     },
+    Files {
+        request: crate::files::model::Request,
+    },
     Shutdown {},
 }
 

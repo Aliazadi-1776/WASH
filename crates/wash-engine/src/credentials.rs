@@ -9,6 +9,7 @@ pub fn cancel_pending() {
 }
 
 pub const MAX_PASSWORD: usize = 1023; // OpenSSH askpass's 1024-byte reply buffer.
+#[derive(Clone)]
 pub struct Binding {
     pub profile: String,
     pub endpoint: String,

@@ -85,6 +85,7 @@ impl Session {
         // OpenSSH must prompt in this PTY, even when a desktop askpass is set.
         command.env("SSH_ASKPASS_REQUIRE", "never");
         command.env_remove("SSH_ASKPASS_PROMPT");
+        command.env_remove("WASH_FILE_ASKPASS");
         command.env_remove("WASH_ASKPASS_PROFILE");
         command.env_remove("WASH_ASKPASS_ENDPOINT");
         command.env_remove("WASH_ASKPASS_ONCE");

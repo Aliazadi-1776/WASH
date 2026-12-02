@@ -2,6 +2,8 @@ import { z } from "zod";
 import {createOptionsSchema,safeText} from "./connection.js";
 import {profileSchema,configSchema,savedLayoutSchema,sshEntriesSchema} from "./settings.js";
 
+import {requestSchema as fileRequestSchema,dataSchema as fileDataSchema} from "../files/schema.js";
+
 const id = z.number().int().min(1).max(0xffff_ffff);
 const dimension=z.number().int().min(1).max(1000);
 export {createOptionsSchema} from "./connection.js";
@@ -18,6 +20,7 @@ export const commandSchema = z.union([
   z.strictObject({type:z.literal("layout_save"),layout:savedLayoutSchema}),
   z.strictObject({type:z.literal("layout_delete"),id:safeText.max(64)}),
   z.strictObject({type:z.literal("ssh_import"),path:safeText.optional()}),
+  z.strictObject({type:z.literal("files"),request:fileRequestSchema}),
   z.strictObject({ type: z.literal("shutdown") }),
 ]);
 export type Command = z.infer<typeof commandSchema>;
@@ -27,6 +30,7 @@ export const responseSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("created"), session: id, pid: id.nullable(), state: z.literal("ssh_running") }),
   z.strictObject({type:z.literal("config"),config:configSchema}),
   sshEntriesSchema,
+  z.strictObject({type:z.literal("files"),data:fileDataSchema}),
   z.strictObject({ type: z.literal("ok") }),
   z.strictObject({ type: z.literal("error"), code: z.string(), message: z.string() }),
 ]);

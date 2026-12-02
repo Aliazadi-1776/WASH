@@ -6,6 +6,8 @@ import { commandSchema, createOptionsSchema, responseSchema, eventSchema, type C
 
 import type {AppConfig,Profile,SavedLayout,SshEntries} from "./settings.js";
 
+import {eventSchema as fileEventSchema,type FileRequest,type FileData,type FileEvent} from "../files/schema.js";
+
 interface Pending {
   resolve: (response: Response) => void;
   reject: (error: Error) => void;
@@ -13,7 +15,7 @@ interface Pending {
   prepare?: (response: Response) => void;
 }
 
-export class EngineClient extends EventEmitter<{ fault: [Error] }> {
+export class EngineClient extends EventEmitter<{ fault: [Error]; files:[FileEvent] }> {
   readonly process: ChildProcessWithoutNullStreams;
   private decoder = new FrameDecoder();
   private pending = new Map<number, Pending>();
@@ -70,6 +72,8 @@ export class EngineClient extends EventEmitter<{ fault: [Error] }> {
     return response.session;
   }
 
+  async files(request:FileRequest):Promise<FileData>{const reply=await this.request({type:"files",request});if(reply.type!=="files")throw new Error("Unexpected file response.");return reply.data;}
+
   async getConfig():Promise<AppConfig>{return this.configRequest({type:"config_get"});}
   async saveProfile(profile:Profile,password?:string,forget=false):Promise<AppConfig>{return this.configRequest({type:"profile_save",profile,...(password===undefined?{}:{password}),...(forget?{forget_password:true}:{})});}
   async importProfiles(profiles:Profile[]):Promise<AppConfig>{return this.configRequest({type:"profile_import",profiles});}
@@ -119,7 +123,7 @@ export class EngineClient extends EventEmitter<{ fault: [Error] }> {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error("WASH engine request timed out."));
-      }, command.type==="profile_save"||command.type==="profile_delete"?40_000:10_000);
+      }, command.type==="files"?240_000:command.type==="profile_save"||command.type==="profile_delete"?40_000:10_000);
       this.pending.set(id, { resolve, reject, timer, ...(prepare ? { prepare } : {}) });
       try { this.send(Kind.control, id, Buffer.from(JSON.stringify(parsed))); }
       catch (error) { clearTimeout(timer); this.pending.delete(id); reject(asError(error)); }
@@ -147,7 +151,9 @@ export class EngineClient extends EventEmitter<{ fault: [Error] }> {
     } else if (frame.kind === Kind.output) {
       this.sinks.get(frame.id)?.data(frame.payload);
     } else if (frame.kind === Kind.event) {
-      const event = eventSchema.parse(JSON.parse(frame.payload.toString("utf8")));
+      const raw:unknown=JSON.parse(frame.payload.toString("utf8"));
+      if(raw&&typeof raw==="object"&&"type"in raw&&raw.type==="files"&&"event"in raw){this.emit("files",fileEventSchema.parse(raw.event));return;}
+      const event = eventSchema.parse(raw);
       this.sinks.get(frame.id)?.event(event);
       if (event.type === "exit") this.sinks.delete(frame.id);
     } else throw new Error("Unexpected engine frame direction.");

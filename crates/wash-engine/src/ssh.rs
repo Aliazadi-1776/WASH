@@ -11,13 +11,15 @@ pub enum Auth {
     Password,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SshOptions {
     pub target: String,
     pub port: Option<u16>,
     pub user: Option<String>,
     pub identity: Option<String>,
     pub config: Option<String>,
+    #[serde(default)]
     pub auth: Auth,
 }
 

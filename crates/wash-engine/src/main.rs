@@ -5,6 +5,7 @@ mod credentials;
 mod desktop_properties;
 #[cfg(windows)]
 mod desktop_windows;
+mod files;
 mod protocol;
 mod session;
 mod ssh;
@@ -37,6 +38,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut next_session: u32 = 1;
     let mut negotiated = false;
     let mut input = io::stdin().lock();
+    let files = files::Manager::new(executable.clone(), output.clone());
     let credential_tasks = Arc::new(AtomicUsize::new(0));
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
         while let Some(mut frame) = Frame::read(&mut input)? {
@@ -89,6 +91,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     "HANDSHAKE_REQUIRED",
                     "Send hello before engine requests.",
                 ))?;
+                continue;
+            }
+            if let Command::Files { request } = command {
+                files.handle(request, frame.id);
                 continue;
             }
             // Keyring unlock may show a desktop prompt; never stall terminal input/close.
@@ -206,7 +212,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     output.send(Frame::json(Kind::Control, frame.id, json!({"type":"ok"})))?;
                     break;
                 }
-                Command::Hello { .. }
+                Command::Files { .. }
+                | Command::Hello { .. }
                 | Command::ConfigGet {}
                 | Command::ProfileSave { .. }
                 | Command::ProfileImport { .. }
@@ -223,6 +230,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Ok(())
     })();
     credentials::cancel_pending();
+    files.shutdown();
+    drop(files);
     sessions.clear();
     drop(output);
     // The client continues draining stdout through orderly shutdown.
@@ -249,6 +258,9 @@ fn main() {
                 std::process::exit(1);
             }
         }
+    }
+    if let Some(success) = files::auth::invoked() {
+        std::process::exit(if success { 0 } else { 1 });
     }
     if let Some(success) = askpass::invoked() {
         std::process::exit(if success { 0 } else { 1 });
