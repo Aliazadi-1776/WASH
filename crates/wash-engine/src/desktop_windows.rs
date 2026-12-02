@@ -9,8 +9,7 @@ use windows::Win32::{
         PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource,
     },
     System::Com::{
-        COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize,
-        StructuredStorage::{PROPVARIANT, PropVariantClear, PropVariantToString},
+        COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize, StructuredStorage::PROPVARIANT,
     },
     System::Console::{
         CONSOLE_MODE, GetConsoleMode, GetConsoleWindow, GetStdHandle, STD_INPUT_HANDLE,
@@ -142,12 +141,8 @@ pub fn run(mut args: impl Iterator<Item = OsString>) -> Result<i32, Box<dyn std:
         // these process-owned handles; never free an icon still used by a window.
         if args.first().is_some_and(|arg| arg == "--desktop-check") {
             let output = args.get(1).ok_or("Pass a diagnostic report path")?;
-            let mut id = properties.GetValue(&PKEY_AppUserModel_ID)?;
-            let mut text = [0u16; 256];
-            let result = PropVariantToString(&id, &mut text);
-            PropVariantClear(&mut id)?;
-            result?;
-            let length = text.iter().position(|ch| *ch == 0).unwrap_or(text.len());
+            let id = properties.GetValue(&PKEY_AppUserModel_ID)?;
+            let app_id = windows::core::BSTR::try_from(&id)?.to_string();
             let mut mode = CONSOLE_MODE::default();
             GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE)?, &mut mode)?;
             GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE)?, &mut mode)?;
@@ -158,7 +153,7 @@ pub fn run(mut args: impl Iterator<Item = OsString>) -> Result<i32, Box<dyn std:
             std::fs::write(
                 PathBuf::from(output),
                 serde_json::to_vec(&json!({
-                    "appId": String::from_utf16(&text[..length])?, "visible": true,
+                    "appId": app_id, "visible": true,
                     "bigIcon": SendMessageW(window, WM_GETICON, Some(WPARAM(1)), None).0 == big.0 as isize,
                     "smallIcon": SendMessageW(window, WM_GETICON, Some(WPARAM(0)), None).0 == small.0 as isize,
                     "iconPath": icon, "cliSuccess": status.success(),
