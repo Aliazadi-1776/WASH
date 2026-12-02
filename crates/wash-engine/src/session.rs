@@ -15,8 +15,13 @@ pub const OUTPUT_CHUNKS: usize = 32;
 const CHUNK: usize = 16_384;
 const INPUT_CHUNKS: usize = 16;
 
+#[cfg(windows)]
+type SessionMaster = Arc<std::sync::Mutex<Option<Box<dyn MasterPty + Send>>>>;
+#[cfg(not(windows))]
+type SessionMaster = Box<dyn MasterPty + Send>;
+
 pub struct Session {
-    master: Box<dyn MasterPty + Send>,
+    master: SessionMaster,
     killer: Box<dyn ChildKiller + Send + Sync>,
     input: Option<SyncSender<Vec<u8>>>,
     finished: Arc<AtomicBool>,
@@ -121,6 +126,24 @@ impl Session {
                 }
             }
         });
+        #[cfg(not(windows))]
+        let master = pair.master;
+        #[cfg(windows)]
+        let master = Arc::new(std::sync::Mutex::new(Some(pair.master)));
+        #[cfg(windows)]
+        let exit = {
+            let (send, receive) = channel();
+            let master = master.clone();
+            thread::spawn(move || {
+                let result = child.wait();
+                // ConPTY keeps its output pipe open after ssh exits. Close the
+                // pseudo-console while the reader continues draining final output,
+                // then deliver exit only after EOF. Never close the host console.
+                master.lock().unwrap().take();
+                let _ = send.send(result);
+            });
+            receive
+        };
         let done = finished.clone();
         let (start, started) = channel();
         thread::spawn(move || {
@@ -151,7 +174,12 @@ impl Session {
                     }
                 }
             }
+            #[cfg(not(windows))]
             let result = child.wait();
+            #[cfg(windows)]
+            let result = exit
+                .recv()
+                .unwrap_or_else(|_| Err(std::io::ErrorKind::BrokenPipe.into()));
             done.store(true, Ordering::Release);
             let (code, signal) = match result {
                 Ok(status) => (Some(status.exit_code()), status.signal().map(str::to_owned)),
@@ -165,7 +193,7 @@ impl Session {
             ));
         });
         Ok(Self {
-            master: pair.master,
+            master,
             killer,
             input: Some(input),
             finished,
@@ -184,8 +212,15 @@ impl Session {
     }
 
     pub fn resize(&self, cols: u16, rows: u16) -> Result<(), String> {
-        self.master
-            .resize(size(cols, rows)?)
+        let size = size(cols, rows)?;
+        #[cfg(windows)]
+        let master = self.master.lock().map_err(|_| "SSH terminal is closing.")?;
+        #[cfg(windows)]
+        let master = master.as_ref().ok_or("SSH terminal is closed.")?;
+        #[cfg(not(windows))]
+        let master = &self.master;
+        master
+            .resize(size)
             .map_err(|_| "Could not resize the SSH terminal.".into())
     }
 

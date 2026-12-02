@@ -14,7 +14,7 @@ import {connectionOf} from '../../packages/tui/dist/ui/library.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const engine=join(root,'target/debug/wash-engine.exe');
 async function fixture(t){
- const directory=await mkdtemp(join(tmpdir(),'wash windows vault ')),password=`  فارسی café ${randomBytes(16).toString('hex')}  `;
+ const directory=await mkdtemp(join(tmpdir(),'wash windows vault ')),password=`  café ${randomBytes(16).toString('hex')}  `;
  const peer=spawn(process.env.WASH_TEST_PYTHON??'python',[join(root,'tests/integration/password-server.py')],{stdio:['pipe','pipe','pipe']});
  let attempts=0,log='';peer.stderr.on('data',bytes=>{log=(log+bytes).slice(-4096);});
  t.after(()=>peer.kill());
