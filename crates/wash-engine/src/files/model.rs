@@ -75,6 +75,7 @@ impl Path {
 pub struct Entry {
     pub id: u32,
     pub name: String,
+    pub editable_name: Option<String>,
     pub kind: FileKind,
     pub size: String,
     pub modified: Option<u64>,

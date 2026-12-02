@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {connectionSchema} from '../ipc/connection.js';
 const id=z.number().int().min(1).max(0xffff_ffff),text=z.string().max(16384),path=z.string().min(1).max(4096).refine(s=>!s.includes('\0'));
 export const fileKind=z.enum(['file','directory','symlink','other']);
-export const entrySchema=z.strictObject({id,name:text,kind:fileKind,size:z.string().regex(/^\d+$/u),modified:z.number().int().nonnegative().nullable(),permissions:z.number().int().nonnegative().nullable()});
+export const entrySchema=z.strictObject({id,name:text,editable_name:z.string().nullable(),kind:fileKind,size:z.string().regex(/^\d+$/u),modified:z.number().int().nonnegative().nullable(),permissions:z.number().int().nonnegative().nullable()});
 export type FileEntry=z.infer<typeof entrySchema>;
 const metadata=z.strictObject({kind:fileKind,size:z.string(),modified:z.number().int().nullable(),permissions:z.number().int().nullable()});
 export const requestSchema=z.discriminatedUnion('action',[

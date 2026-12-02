@@ -315,7 +315,13 @@ fn receive(
 }
 pub fn invoked() -> Option<bool> {
     let name = std::env::var("WASH_FILE_ASKPASS").ok()?;
-    Some(helper(&name).is_ok())
+    Some(match helper(&name) {
+        Ok(()) => true,
+        Err(error) => {
+            eprintln!("WASH SFTP authentication: {}", error.code);
+            false
+        }
+    })
 }
 fn helper(name: &str) -> Result<()> {
     if name.len() > 256 {
@@ -326,7 +332,15 @@ fn helper(name: &str) -> Result<()> {
     } else {
         name.to_fs_name::<GenericFilePath>()?
     };
-    let mut stream = Stream::connect(socket_name)?;
+    let mut stream = Stream::connect(socket_name).map_err(|error| {
+        Error::new(
+            "AUTH_PIPE_CONNECT",
+            format!(
+                "Cannot open the private authentication pipe (OS {}).",
+                error.raw_os_error().unwrap_or(0)
+            ),
+        )
+    })?;
     stream.set_nonblocking(true)?;
     let stop = AtomicBool::new(false);
     let prompt = std::env::args()
@@ -344,4 +358,42 @@ fn helper(name: &str) -> Result<()> {
     std::io::stdout().write_all(answer.as_bytes())?;
     std::io::stdout().write_all(b"\n")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn private_broker_waits_for_delayed_unicode_answer() {
+        let hub = Arc::new(Hub::default());
+        let (output, events) = mpsc::sync_channel(4);
+        let broker = Broker::new(1, None, hub.clone(), output).unwrap();
+        let name = broker.name.clone();
+        let client = thread::spawn(move || {
+            let socket = if cfg!(windows) {
+                name.as_str().to_ns_name::<GenericNamespaced>().unwrap()
+            } else {
+                name.as_str().to_fs_name::<GenericFilePath>().unwrap()
+            };
+            let mut stream = Stream::connect(socket).unwrap();
+            stream.set_nonblocking(true).unwrap();
+            let stop = AtomicBool::new(false);
+            send(
+                &mut stream,
+                br#"{"text":"test's password:","hint":""}"#,
+                &stop,
+            )
+            .unwrap();
+            let bytes = receive(&mut stream, &stop, Duration::from_secs(3)).unwrap();
+            let answer: Option<String> = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(answer.as_deref(), Some("café فارسی"));
+        });
+        let event = events.recv_timeout(Duration::from_secs(3)).unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&event.payload).unwrap();
+        let prompt = json["event"]["prompt"].as_u64().unwrap() as u32;
+        thread::sleep(Duration::from_millis(100));
+        hub.reply(prompt, Some(Zeroizing::new("café فارسی".into())))
+            .unwrap();
+        client.join().unwrap();
+    }
 }

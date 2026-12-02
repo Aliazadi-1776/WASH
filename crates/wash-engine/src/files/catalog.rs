@@ -34,6 +34,9 @@ impl Catalog {
         Ok(self.next)
     }
     pub fn directory(&mut self, path: Path) -> Result<u32> {
+        if let Some((id, _)) = self.directories.iter().find(|(_, value)| **value == path) {
+            return Ok(*id);
+        }
         let id = self.id()?;
         self.directories.insert(id, path);
         while self.directories.len() > 256 {
@@ -114,11 +117,16 @@ impl Catalog {
                     "Directory path data exceeds the 16 MiB listing limit.",
                 ));
             }
+            let editable_name = std::str::from_utf8(&name)
+                .ok()
+                .filter(|s| !s.chars().any(char::is_control))
+                .map(str::to_owned);
             let name = paths::display(&name).chars().take(512).collect();
             records.push(Record {
                 entry: Entry {
                     id: self.id()?,
                     name,
+                    editable_name,
                     kind: meta.kind,
                     size: meta.size.to_string(),
                     modified: meta.modified,
