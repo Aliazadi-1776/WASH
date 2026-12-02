@@ -19,7 +19,7 @@ test('source CLI works without app installation; app installer handles spaces an
   t.after(() => rm(directory, { recursive: true, force: true }));
   const prefix = join(directory, 'install');
   const desktop = join(directory, 'menu');
-  assert.match(run('scripts/launch.mjs', ['--version']), /^WASH 0\.6\.2/mu);
+  assert.match(run('scripts/launch.mjs', ['--version']), /^WASH 0\.7\.0/mu);
   assert.match(run('scripts/launch.mjs', ['--help']), /Ctrl\+Space/u);
   run('scripts/install.mjs', ['--prefix', prefix, '--desktop-dir', desktop]);
   const wrapper = join(prefix, 'bin', process.platform === 'win32' ? 'wash-ssh.cmd' : 'wash-ssh');
@@ -30,8 +30,8 @@ test('source CLI works without app installation; app installer handles spaces an
     assert.match(contents, /StartupWMClass=io\.github\.aliazadi1776\.Wash/u);
     assert.match(contents, /Exec=.*wash-app/u);
     execFileSync('desktop-file-validate', [entry]);
-    assert.match(execFileSync(wrapper, ['--version'], { encoding: 'utf8' }), /^WASH 0\.6\.2/mu);
-    assert.match(execFileSync(join(prefix, 'bin/wash-app'), ['--version'], { encoding: 'utf8' }), /^WASH 0\.6\.2/mu);
+    assert.match(execFileSync(wrapper, ['--version'], { encoding: 'utf8' }), /^WASH 0\.7\.0/mu);
+    assert.match(execFileSync(join(prefix, 'bin/wash-app'), ['--version'], { encoding: 'utf8' }), /^WASH 0\.7\.0/mu);
   } else {
     const link = join(desktop, 'WASH.lnk');
     assert.ok((await readFile(link)).length > 100);
@@ -43,7 +43,7 @@ test('source CLI works without app installation; app installer handles spaces an
     execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'tests/packaging/windows-desktop.ps1'), '-Root', root], { stdio: 'inherit' });
     // cmd.exe's /s quoting rules require the outer quote pair as well.
     const result = execFileSync('cmd.exe', ['/d', '/s', '/c', `""${wrapper}" --version"`], { encoding: 'utf8', windowsVerbatimArguments: true });
-    assert.match(result, /WASH 0\.6\.2/u);
+    assert.match(result, /WASH 0\.7\.0/u);
   }
   await writeFile(wrapper, 'user-edited launcher');
   run('scripts/install.mjs', ['--prefix', prefix, '--uninstall']);

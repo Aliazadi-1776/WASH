@@ -19,7 +19,7 @@ GLIBC = None
 
 
 def glibc_minimum():
-    binaries = [STAGE / 'lib/wash-engine', STAGE / 'tools/node/bin/node',
+    binaries = [STAGE / 'lib/wash-engine', STAGE / 'lib/wash-window', STAGE / 'tools/node/bin/node',
                 STAGE / 'node_modules/@opentui/core-linux-x64/libopentui.so']
     versions = []
     for binary in binaries:
@@ -72,8 +72,8 @@ Priority: optional
 Architecture: amd64
 Maintainer: Aliazadi-1776 <141607541+Aliazadi-1776@users.noreply.github.com>
 Installed-Size: {size}
-Depends: libc6 (>= {GLIBC}), libstdc++6 (>= 13), libgcc-s1, libatomic1, openssh-client
-Recommends: libsecret-tools, ptyxis | kitty | foot | xterm
+Depends: libc6 (>= {GLIBC}), libstdc++6 (>= 13), libgcc-s1, libatomic1, openssh-client, libgtk-4-1 (>= 4.6), libvte-2.91-gtk4-0 (>= 0.76)
+Recommends: libsecret-tools
 Homepage: https://github.com/Aliazadi-1776/WASH
 Description: Terminal-native SSH workspace with tabs and split panes
  WASH bundles its Node runtime and Rust PTY engine. System OpenSSH owns
@@ -107,8 +107,8 @@ License: LicenseRef-Proprietary
 URL: https://github.com/Aliazadi-1776/WASH
 BuildArch: x86_64
 AutoReqProv: no
-Requires: glibc >= {GLIBC}, libstdc++ >= 13, libgcc, libatomic, openssh-clients, /bin/sh
-Recommends: libsecret, (ptyxis or kitty or foot or xterm)
+Requires: glibc >= {GLIBC}, libstdc++ >= 13, libgcc, libatomic, openssh-clients, /bin/sh, gtk4 >= 4.6, vte291-gtk4 >= 0.76
+Recommends: libsecret
 %description
 WASH bundles its Node runtime and Rust PTY engine. System OpenSSH owns
 authentication and host-key checks. User profiles survive package removal.

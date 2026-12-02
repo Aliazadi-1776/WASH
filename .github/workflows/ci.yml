@@ -38,7 +38,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y desktop-file-utils openssh-server zsh vim neovim nano htop tmux libsecret-tools gnome-keyring dbus-x11 xvfb xauth rpm squashfs-tools foot weston
+          sudo apt-get install -y desktop-file-utils openssh-server zsh vim neovim nano htop tmux libsecret-tools gnome-keyring dbus-x11 xvfb xauth rpm squashfs-tools weston libgtk-4-dev libvte-2.91-gtk4-dev
           sudo mkdir -p /run/sshd
       - name: Compile
         run: npm run build

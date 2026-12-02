@@ -1,3 +1,30 @@
+# Desktop window — 0.7.0
+
+The Linux desktop entry launches `wash-app`, which execs WASH's own `wash-window`
+GTK4 application. Its VTE widget owns the outer PTY and runs the existing Node /
+OpenTUI application. No Ptyxis, GNOME Terminal, kitty, foot or xterm process is
+started. The CLI remains independently buildable with `--cli-only` and runs in
+an existing terminal. Windows retains its native app/console launcher.
+
+This outer VTE widget is the desktop host. OpenTUI's EmbeddedTerminalRenderable
+still renders each SSH pane, and Rust still owns each OpenSSH PTY. Session state,
+transport, config, authentication and the SSH protocol do not move into GTK.
+
+The focused GTK window owns the native clipboard. A private 0700 directory holds
+a Unix socket; only its pathname is passed to the Node child. Requests are JSON
+lines with text limited to 1 MiB, bounded queues and deadlines. A background socket
+worker wakes the GTK main context through an FD, so it never blocks the GUI or
+polls while idle. GTK performs clipboard/PRIMARY operations; Node retains its
+existing focus checks, masked fields and permission-retry UI. No clipboard text
+is stored on disk or logged. The listener/socket directory are removed on exit.
+
+Closing the window first sends the normal WASH quit command. A bounded SIGHUP
+fallback applies only to its own VTE child. Existing engine EOF cleanup closes
+that window's SSH sessions. Other application windows and user sessions are not
+addressed by the host.
+
+The earlier CLI architecture follows.
+
 # Implemented architecture — 0.5.0
 
 `bin/wash` resolves a compatible runtime. `scripts/launch.mjs` handles version/help, validates Node >=26.4 and replaces itself with the TypeScript build using `--experimental-ffi`. The TUI spawns `wash-engine` with pipes; the engine spawns system OpenSSH in a separate local PTY per session. OpenSSH requests the remote PTY with `-tt`.

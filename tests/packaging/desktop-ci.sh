@@ -27,4 +27,4 @@ until [ -S "$wash_runtime/$WAYLAND_DISPLAY" ]; do
   fi
   sleep 0.1
 done
-python3 tests/packaging/desktop-identity.py --host foot
+WASH_TEST_DESKTOP=1 GSK_RENDERER=cairo python3 tests/packaging/linux-desktop.py --capture test-results/wash-native-window-wayland.png

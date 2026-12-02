@@ -11,13 +11,17 @@
   <a href="https://github.com/Aliazadi-1776/WASH/releases">Downloads</a>
 </p>
 
-WASH runs inside your terminal. Rust owns PTYs and system OpenSSH; TypeScript and
-OpenTUI render the workspace and native VT screens. You can build and run it
-straight from source. Installing an app launcher is optional.
+WASH provides its own desktop window and a terminal CLI. The Linux app embeds
+a real VTE terminal in a native GTK4 window; Windows has a native app launcher.
+Rust owns PTYs and system OpenSSH, while TypeScript/OpenTUI render the workspace.
+You can also build from source and run the CLI without installing the app.
 
-**v0.6.2 is a development preview.** SSH workspaces, profiles and layouts are
+**v0.7.0 is a development preview.** SSH workspaces, profiles and layouts are
 implemented. The dual-pane SFTP file manager and transfer queue are still planned.
 The project is progressing toward the [WASH 1.0 blueprint](blueprint/README.md).
+
+![Native WASH Linux application window](docs/images/desktop.png)
+*Actual GTK/VTE application window with a private test configuration.*
 
 ![Four SSH sessions in a WASH workspace](docs/images/workspace.png)
 *Actual native framebuffer: four independent SSH sessions against an isolated
@@ -45,14 +49,14 @@ loopback test server. No production server or credential appears in the image.*
 | Capability | Linux x64 / glibc | Windows x64 |
 |---|---|---|
 | Build from source; run in an existing terminal | Supported | Native build/ConPTY lane in CI |
-| Optional app-menu / Start-menu launcher with `_W` icon | Supported | Supported installer; CI validates it |
+| Desktop app with `_W` icon | Native GTK4/VTE window | Native app/console launcher; CI validates it |
 | SSH, tabs, splits, zoom, profiles and layout metadata | Supported | Covered by native platform tests |
 | Saved password auto-login | Secret Service / GNOME Keyring | Not implemented yet; use keys/agent or type the password |
 | Full Bash/Zsh/Vim/Neovim/htop/Nano/tmux acceptance suite | Tested over loopback OpenSSH | Remote editor acceptance not yet certified |
 | SFTP / transfer queue | Planned | Planned |
 
-Use a modern terminal, at least 80×24, with UTF-8 and mouse support. On Windows,
-Windows Terminal is recommended. x64 is the packaged/tested target; ARM64 and
+For CLI use, choose a modern terminal, at least 80×24, with UTF-8 and mouse
+support; Windows Terminal is recommended for the Windows CLI. x64 is the packaged/tested target; ARM64 and
 macOS are not release targets yet. The CI badge links to the actual run results.
 
 ## Download and run
@@ -61,15 +65,19 @@ Native installers and portable packages are available on the [Releases page](htt
 
 | Download | Install / run |
 |---|---|
-| `WASH-v0.6.2-windows-x64-setup.exe` | Run the per-user installer, then open **WASH** from Start. Optional desktop icon. No admin rights for WASH installation. |
-| `wash-ssh_0.6.2_amd64.deb` | `sudo apt install ./wash-ssh_0.6.2_amd64.deb` |
-| `wash-ssh-0.6.2-1.x86_64.rpm` | `sudo dnf install ./wash-ssh-0.6.2-1.x86_64.rpm` |
-| `WASH-v0.6.2-linux-x86_64.AppImage` | `chmod +x WASH-v0.6.2-linux-x86_64.AppImage`, then `./WASH-v0.6.2-linux-x86_64.AppImage --install-app` and open WASH from your menu. |
-| Windows `.zip` / Linux `.tar.gz` | Extract the whole folder; run `bin/wash-ssh.cmd` / `bin/wash-ssh`. |
+| `WASH-v0.7.0-windows-x64-setup.exe` | Run the per-user installer, then open **WASH** from Start. Optional desktop icon. No admin rights for WASH installation. |
+| `wash-ssh_0.7.0_amd64.deb` | `sudo apt install ./wash-ssh_0.7.0_amd64.deb` |
+| `wash-ssh-0.7.0-1.x86_64.rpm` | `sudo dnf install ./wash-ssh-0.7.0-1.x86_64.rpm` |
+| `WASH-v0.7.0-linux-x86_64.AppImage` | `chmod +x WASH-v0.7.0-linux-x86_64.AppImage`, then `./WASH-v0.7.0-linux-x86_64.AppImage --install-app` and open WASH from your menu. |
+| Windows `.zip` / Linux `.tar.gz` | Extract the whole folder; open `bin/wash-app.exe` / `bin/wash-app` for the app. `wash-ssh.cmd` / `wash-ssh` remain available for CLI use. |
 
 Verify the accompanying `.sha256` file. DEB/RPM packages add `wash-ssh` to PATH and install the app-menu entry and pixel icon. Native Linux packages use `/usr/lib/wash`; they do not overwrite the unrelated system `wash` utility. Debian package dependencies include the OpenSSH client. The EXE installer installs under `%LOCALAPPDATA%/Programs/WASH` by default and provides a standard uninstaller. Removing any native package retains profiles/keyring entries and user-created files. When switching from the source-linked app launcher to a native package, first run `npm run uninstall:app` from that source checkout to remove its per-user menu/PATH override; your profiles remain.
 
-Linux binaries require glibc ≥2.39; Ubuntu 24.04 and Fedora 44 are the installation-test targets. Older distributions need a source build. The AppImage is relocatable. From a file manager it opens a dedicated WASH window; from a terminal it uses that terminal. Use `--install-app` to register the persistent AppImage path and `_W` menu/dock icon; keep that file in place. `--uninstall-app` removes this integration while retaining profiles. `--app` explicitly opens a new app window from a shell. Desktop launch needs **Ptyxis or kitty**, or foot on Wayland / xterm on X11. DEB/RPM recommend a compatible host; the AppImage uses one installed on your system. If FUSE is unavailable, run `./WASH-v0.6.2-linux-x86_64.AppImage --appimage-extract-and-run`. It needs system OpenSSH and the usual C++/atomic system libraries. Windows x64 installers are unsigned preview builds. The Windows engine includes its C runtime, so it does not require a separate Visual C++ runtime installation. SHA-256 checksums detect corruption; they are not signatures.
+Linux binaries require glibc ≥2.39. Ubuntu 24.04 and Fedora 44 are the installation-test targets; older distributions need a source build. The Linux app owns a **GTK4 window with an embedded VTE terminal**. It does not launch a separate terminal application. DEB/RPM install the GTK4 and VTE GTK4 runtime dependencies automatically. AppImage/portable users need those system libraries; on Ubuntu: `sudo apt install libgtk-4-1 libvte-2.91-gtk4-0`. System OpenSSH and the usual C++/atomic libraries are also required.
+
+From a file manager, the AppImage opens the WASH window. From a terminal it uses that terminal; pass `--app` to open the app window explicitly. `--install-app` registers the persistent AppImage path and pixel icon in your menu; keep the file in place. `--uninstall-app` removes this integration while retaining profiles. Without FUSE, use `--appimage-extract-and-run`.
+
+Windows installers are unsigned preview builds. The engine and app launcher include their C runtime. SHA-256 files detect corruption; they are not signatures.
 
 ## Build from source — no app installation required
 
@@ -82,12 +90,16 @@ Node 24 cannot run the pinned OpenTUI native FFI.
 ### Linux
 
 ```sh
+# Ubuntu / Debian desktop build dependencies
+sudo apt install build-essential pkg-config libgtk-4-dev libvte-2.91-gtk4-dev
 git clone https://github.com/Aliazadi-1776/WASH.git
 cd WASH
 npm ci
 npm run build
-./bin/wash-ssh
+./bin/wash-app
 ```
+
+For a headless CLI build without GTK/VTE development packages, use `npm run build -- --cli-only`, then `./bin/wash-ssh`. Fedora desktop build dependencies are `gcc pkgconf-pkg-config gtk4-devel vte291-gtk4-devel`.
 
 If you need a project-local Node runtime, `python3 scripts/bootstrap-node.py`
 downloads and checksums the pinned official runtime; then run
@@ -118,15 +130,13 @@ npm run install:app
 ```
 
 On Linux this installs `wash-ssh` and `wash-app` under `~/.local/bin`, the pixel
-icon and a WASH application-menu entry under `~/.local/share`. Add `~/.local/bin`
-to PATH if your shell does not already include it. Opening **WASH** from the app
-menu (or running `wash-app`) creates a dedicated window with WASH's `_W` dock
-icon and application identity. It uses Ptyxis, kitty, foot (Wayland), or xterm
-(X11/XWayland), in that order. Set `WASH_TERMINAL=kitty` to choose a supported host.
-For example, Ubuntu users without a compatible host can install `sudo apt install kitty`.
-The regular `wash-ssh` command stays in your existing terminal, whose window and
-dock icon belong to that terminal. After upgrading, open a new WASH window from
-the menu; existing terminal windows keep their original identity and sessions.
+icon and a WASH menu entry under `~/.local/share`. Open **WASH** from the app menu
+or use `wash-app` for the native WASH window, with its own title, icon and window
+controls. Ctrl+Shift+C/V copy and paste; the toolbar, F12 C/V and middle click
+use the focused window's native clipboard through a private local IPC channel.
+
+`wash-ssh` runs the TUI in your current terminal. Add `~/.local/bin` to PATH if
+needed. Reopen WASH from the menu after upgrading. Existing SSH sessions are retained.
 
 On Windows this installs a per-user Start-menu shortcut and icon under
 `%LOCALAPPDATA%/Programs/WASH`. The menu opens the native `wash-app.exe` launcher:

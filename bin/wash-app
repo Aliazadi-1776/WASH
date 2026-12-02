@@ -1,43 +1,12 @@
 #!/bin/sh
-# Desktop entry point. The host owns the window, so give it WASH's identity.
+# Open WASH's own native window. CLI execution remains bin/wash-ssh.
 set -eu
 wash_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-wash_entry="$wash_root/bin/wash-ssh"
-wash_id=io.github.aliazadi1776.Wash
-case "${1:-}" in --version|-v|--help|-h) exec "$wash_entry" "$@" ;; esac
-
-wash_error() {
-  printf '%s\n' "$1" >&2
-  if command -v notify-send >/dev/null 2>&1; then
-    notify-send --app-name=WASH --icon=wash-ssh 'WASH could not open' "$1" || :
+case "${1:-}" in --version|-v|--help|-h) exec "$wash_root/bin/wash-ssh" "$@" ;; esac
+for wash_window in "$wash_root/lib/wash-window" "$wash_root/target/debug/wash-window" "$wash_root/target/release/wash-window"; do
+  if [ -x "$wash_window" ]; then
+    exec "$wash_window" --root "$wash_root" -- "$@"
   fi
-  exit 1
-}
-
-if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
-  wash_error 'No graphical display. Run wash-ssh inside your terminal.'
-fi
-wash_terminal=${WASH_TERMINAL:-}
-if [ -z "$wash_terminal" ]; then
-  if command -v ptyxis >/dev/null 2>&1; then wash_terminal=ptyxis
-  elif command -v kitty >/dev/null 2>&1; then wash_terminal=kitty
-  elif [ -n "${WAYLAND_DISPLAY:-}" ] && command -v foot >/dev/null 2>&1; then wash_terminal=foot
-  elif [ -n "${DISPLAY:-}" ] && command -v xterm >/dev/null 2>&1; then wash_terminal=xterm
-  fi
-fi
-# No shell command strings: both terminal selection and forwarded args stay literal.
-# Each host stays alive until WASH exits, including inside a mounted AppImage.
-case "$wash_terminal" in
-  ptyxis)
-    exec ptyxis --standalone --gapplication-app-id="$wash_id" --new-window --title=WASH --working-directory="$PWD" -- "$wash_entry" "$@" ;;
-  kitty)
-    exec kitty --class "$wash_id" --name "$wash_id" --title WASH "$wash_entry" "$@" ;;
-  foot)
-    [ -n "${WAYLAND_DISPLAY:-}" ] || wash_error 'foot needs Wayland. Use Ptyxis or kitty, or run wash-ssh in your terminal.'
-    exec foot --app-id="$wash_id" --title=WASH -- "$wash_entry" "$@" ;;
-  xterm)
-    [ -n "${DISPLAY:-}" ] || wash_error 'xterm needs X11/XWayland. Use Ptyxis or kitty, or run wash-ssh in your terminal.'
-    exec xterm -class "$wash_id" -name "$wash_id" -T WASH -e "$wash_entry" "$@" ;;
-  '') wash_error 'Install Ptyxis or kitty for a WASH desktop window. You can also run wash-ssh in your existing terminal.' ;;
-  *) wash_error 'WASH_TERMINAL must be ptyxis, kitty, foot or xterm.' ;;
-esac
+done
+printf '%s\n' 'The WASH desktop executable is missing. Build it with npm run build, or reinstall WASH.' >&2
+exit 1

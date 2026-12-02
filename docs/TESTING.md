@@ -1,28 +1,30 @@
-# Testing WASH 0.6.2
+# Testing WASH 0.7.0
 
-Linux desktop identity is covered by `tests/portable/app-launcher.test.mjs`: all
-four supported hosts receive the correct app id / X11 class, literal arguments
-survive paths with spaces/quotes, unsupported overrides fail clearly, and AppImage
-desktop dispatch uses the same launcher. Installer checks validate `Terminal=false`,
-`Exec=wash-app`, matching `StartupWMClass`, both CLI launchers and uninstall cleanup.
-On a real Wayland desktop, `python3 tests/packaging/desktop-identity.py` tests the
-installed Ptyxis host, its protocol app id, a real host PTY and foreground lifetime.
-It uses a temporary diagnostic bundle and never opens personal SSH profiles.
-Linux CI repeats the real-window test with foot in a private headless Weston
-compositor under Xvfb (`xvfb-run -a sh tests/packaging/desktop-ci.sh`), without using a desktop session.
+The Linux app runs its own `wash-window` executable with GTK4/VTE. Native GUI
+checks run `tests/packaging/linux-desktop.py` on a disposable display with
+`WASH_TEST_DESKTOP=1`. They start the actual OpenTUI application in a real VTE PTY,
+verify its own process/application identity, resize, open keyboard help, paste
+through the TUI's GTK clipboard bridge, copy text and close the window normally.
+QA configurations are private and removed; screenshots are opt-in and contain no
+personal profiles. Clipboard operations use the disposable display.
 
-Windows source and installed-app tests run `tests/packaging/windows-desktop.ps1`.
-It compares the EXE's shell-extracted icon with the ICO, opens a dedicated native
-console, reads back its AppUserModelID and large/small window icon handles, checks
-real console input/output handles and executes the actual Node CLI. Source and
-Inno shortcuts target the GUI launcher and share its application identity. The
-regular CLI/ConPTY suite continues to verify SSH and interactive terminal behavior.
+The Linux CI Wayland step uses a private Weston compositor under Xvfb. It checks
+all protocol app-id assignments, as well as native UI behavior. Portable bundles,
+the actual AppImage and installed DEB/RPM packages repeat the real GUI check.
+Launcher regressions verify literal argument forwarding, source/bundle discovery,
+headless CLI help and refusal to fall back to an external terminal. Clipboard IPC
+unit tests cover Unicode, PRIMARY, limits, malformed replies, abort and disposal.
 
-Local Linux verification for 0.6.2 (2026-12-02): 18 Rust, 10 TypeScript/native,
-11 portable/launcher and 64 integration tests passed, with no failures or skips.
-Real Wayland Ptyxis and foot identity/PTY/lifetime probes also passed. The installed
-source launcher was upgraded and a fresh WASH window opened successfully; existing
-user sessions were retained. Native Linux/Windows package results are checked in CI. The real AppImage is also executed with `--install-app`/`--uninstall-app` against an isolated prefix; its desktop entry must point to the persistent image and use `--app`, with a copied pixel icon.
+Windows retains the native launcher and `windows-desktop.ps1` checks for the EXE
+icon, visible console, AppUserModelID, window icons and native CLI. Source and Inno
+shortcuts share the same identity. Native SSH/PTY/ConPTY and editor tests remain
+part of the release gate. Exact successful CI results accompany each public release.
+
+Local Linux verification: 18 Rust, 12 TypeScript/native/IPC, 8 portable/launcher
+and 64 integration tests passed. The private X11 native GUI smoke also passed,
+including TUI paste through GTK IPC, copy, resize, keyboard help and window close.
+Linux and cross-target Windows clippy passed with warnings denied. Native package
+and Wayland results are verified in CI before publication.
 
 ## Repeatable gate
 
@@ -128,7 +130,7 @@ Local Linux verification before the initial public push: 18 Rust + 10 TypeScript
 Portable packages use the release engine, compiled TUI, production dependency closure and current official Node executable/license; source, user config, keyrings, SSH files and local test captures are not copied. Rust dependency notices accompany the binary. Verify the archive hash, extracted CLI version and an actual host PTY startup before publishing a release.
 
 
-## Native installers — 0.6.2
+## Native installers — 0.7.0
 
 After `npm run build:release` and `npm run package`, `npm run package:installers` builds an Inno Setup EXE on Windows or native DEB/RPM/AppImage packages on Linux. `npm run test:installers` installs the actual EXE in a disposable Windows CI profile, resolves its Start-menu shortcut/icon, exercises the installed bundle through real ConPTY, uninstalls it and verifies that profiles and a user-created file remain. The Linux lane installs/removes the actual DEB in Ubuntu 24.04 and RPM in Fedora 44 containers, runs the installed app in a native PTY, checks the CLI/menu/icon and verifies data preservation. The AppImage ELF runtime is executed with extraction fallback, then receives real keyboard/resize/quit input in a host PTY. Native package tests must pass before artifacts are eligible for preview publication.
 

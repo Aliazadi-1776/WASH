@@ -17,6 +17,7 @@ if (process.platform === 'win32') {
 } else {
   const base = `WASH-v${version}-linux-x86_64.AppImage`;
   run(join(root, 'deliverables', base), ['--version'], { APPIMAGE_EXTRACT_AND_RUN: '1' });
+  run('xvfb-run', ['-a', 'dbus-run-session', '--', process.env.WASH_TEST_PYTHON ?? 'python3', join(root, 'tests/packaging/linux-desktop.py'), '--entry', join(root, 'deliverables', base)], { APPIMAGE_EXTRACT_AND_RUN: '1', WASH_TEST_DESKTOP: '1', GDK_BACKEND: 'x11', WAYLAND_DISPLAY: '', GSK_RENDERER: 'cairo' });
   const prefix = await mkdtemp(join(tmpdir(), 'wash appimage menu '));
   try {
     run(join(root, 'deliverables', base), ['--install-app', '--prefix', prefix], { APPIMAGE_EXTRACT_AND_RUN: '1' });

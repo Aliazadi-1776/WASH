@@ -5,16 +5,16 @@
 از [Releases](https://github.com/Aliazadi-1776/WASH/releases) نسخهٔ متناسب سیستم را بگیر: **EXE** نصاب ویندوز است و آیکن Start و گزینهٔ میانبر دسکتاپ دارد؛ **DEB** برای اوبونتو 24.04 و سیستم‌های سازگار؛ **RPM** برای Fedora سازگار؛ **AppImage** تک‌فایلی است. برنامه به نصب Node یا کامپایلر نیاز ندارد؛ OpenSSH سیستم لازم است. بسته‌های لینوکس به glibc حداقل 2.39 نیاز دارند. حذف برنامه، پروفایل‌ها و رمزهای کلیددان را پاک نمی‌کند.
 
 ```sh
-sudo apt install ./wash-ssh_0.6.2_amd64.deb
+sudo apt install ./wash-ssh_0.7.0_amd64.deb
 # یا در Fedora:
-sudo dnf install ./wash-ssh-0.6.2-1.x86_64.rpm
+sudo dnf install ./wash-ssh-0.7.0-1.x86_64.rpm
 # یا تک‌فایلی:
-chmod +x WASH-v0.6.2-linux-x86_64.AppImage
-./WASH-v0.6.2-linux-x86_64.AppImage --install-app
+chmod +x WASH-v0.7.0-linux-x86_64.AppImage
+./WASH-v0.7.0-linux-x86_64.AppImage --install-app
 # سپس WASH را از منوی برنامه‌ها باز کن.
 ```
 
-در AppImage گزینهٔ `--install-app` آیکن و ورودی منو را به همین فایل متصل می‌کند؛ فایل را جابه‌جا نکن. حذف ورودی منو: `--uninstall-app`؛ بازکردن مستقیم پنجرهٔ جدا: `--app`. اگر FUSE نصب نیست، آرگومان `--appimage-extract-and-run` را بده. در ویندوز فایل `WASH-v0.6.2-windows-x64-setup.exe` را اجرا کن و بعد WASH را از Start باز کن. نصب خود WASH ادمین لازم ندارد.
+در AppImage گزینهٔ `--install-app` آیکن و ورودی منو را به همین فایل متصل می‌کند؛ فایل را جابه‌جا نکن. حذف ورودی منو: `--uninstall-app`؛ بازکردن مستقیم پنجرهٔ جدا: `--app`. اگر FUSE نصب نیست، آرگومان `--appimage-extract-and-run` را بده. در ویندوز فایل `WASH-v0.7.0-windows-x64-setup.exe` را اجرا کن و بعد WASH را از Start باز کن. نصب خود WASH ادمین لازم ندارد.
 
 ## نصب و اجرای مستقل از اپ
 
@@ -23,6 +23,7 @@ chmod +x WASH-v0.6.2-linux-x86_64.AppImage
 ```sh
 git clone https://github.com/Aliazadi-1776/WASH.git
 cd WASH
+# برای بیلد پنجرهٔ لینوکس، ابتدا وابستگی‌های GTK/VTE پایین را نصب کن.
 npm ci
 npm run build
 ```
@@ -31,7 +32,9 @@ npm run build
 
 بسته‌های آماده در [Releases](https://github.com/Aliazadi-1776/WASH/releases) شامل Node و موتور کامپایل‌شده‌اند. برای نصب آیکن از بستهٔ آماده، لینوکس `./tools/node/bin/node scripts/install.mjs` و ویندوز `.\tools\node\node.exe scripts\install.mjs --path` را بزن.
 
-در لینوکس، WASH را از منوی برنامه‌ها یا با `wash-app` باز کن تا پنجره و آیکن `_W` خودش را داشته باشد. میزبان پنجره باید Ptyxis یا kitty باشد؛ foot در Wayland و xterm در X11 هم پشتیبانی می‌شوند. اگر هیچ‌کدام نصب نیست، مثلاً در اوبونتو `sudo apt install kitty` را بزن. انتخاب دستی میزبان: `WASH_TERMINAL=kitty wash-app`. دستور `wash-ssh` داخل ترمینال فعلی اجرا می‌شود و آیکن پنجرهٔ همان ترمینال را نگه می‌دارد. پس از به‌روزرسانی، یک پنجرهٔ جدید از منوی WASH باز کن؛ اتصال‌های قبلی باز می‌مانند.
+در لینوکس، WASH را از منوی برنامه‌ها یا با `wash-app` باز کن. نسخهٔ 0.7.0 پنجرهٔ اختصاصی GTK با ترمینال تعبیه‌شده دارد و برنامهٔ Terminal جداگانه‌ای اجرا نمی‌کند. کپی‌پیست با `Ctrl+Shift+C/V` و فرمان‌های داخل WASH به کلیپ‌بورد همین پنجره وصل است. `wash-ssh` اجرای متنی داخل ترمینال فعلی است. بعد از به‌روزرسانی، یک پنجرهٔ تازه از منوی WASH باز کن؛ نشست‌های قبلی باز می‌مانند.
+
+DEB و RPM وابستگی‌های GTK4 و VTE را نصب می‌کنند. برای AppImage یا بستهٔ قابل‌حمل در اوبونتو، `sudo apt install libgtk-4-1 libvte-2.91-gtk4-0` را بزن. برای بیلد اپ از سورس، `sudo apt install build-essential pkg-config libgtk-4-dev libvte-2.91-gtk4-dev` لازم است. روی سرور بدون محیط گرافیکی، `npm run build -- --cli-only` و سپس `./bin/wash-ssh` کافی است.
 
 در ویندوز، WASH را از Start باز کن؛ لانچر بومی `wash-app.exe` پنجرهٔ جدا با آیکن `_W` و شناسهٔ WASH می‌سازد. در بستهٔ ZIP، `bin\wash-app.exe` را اجرا کن؛ از سورس پس از بیلد، `.\bin\wash-app.cmd` را بزن. این مسیر از میزبان کنسول خود ویندوز استفاده می‌کند و ترمینال پیش‌فرضت را تغییر نمی‌دهد. اجرای `.\bin\wash-ssh.cmd` داخل ترمینال فعلی همچنان ممکن است.
 

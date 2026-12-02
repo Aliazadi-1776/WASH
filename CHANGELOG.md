@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — native Linux application window — 2026-12-02
+
+- Replace external terminal launchers with WASH’s own GTK4 window and embedded VTE terminal. Native title bar, pixel icon and window controls; no Terminal tab bar or settings menu.
+- Keep the existing OpenTUI/Rust/OpenSSH application inside a real host PTY, including resize and graceful shutdown.
+- Route desktop clipboard/PRIMARY operations through the focused GTK window using private, bounded IPC. Add native Ctrl+Shift+C/V shortcuts.
+- Include the native Linux window in source builds, portable bundles, DEB/RPM and AppImage. Declare GTK/VTE dependencies and retain headless `--cli-only` builds.
+- Test real native windows, keyboard help, clipboard, resize and close from source, bundles and installed packages on disposable X11/Wayland displays. Windows native app packages and source builds remain available.
+
 ## 0.6.2 — Windows and Linux desktop identity — 2026-12-02
 
 - The Linux menu launches a dedicated WASH window with the `_W` icon and matching Wayland application id / X11 class, instead of grouping it under the default terminal.

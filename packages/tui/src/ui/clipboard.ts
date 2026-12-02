@@ -1,5 +1,6 @@
 import { createHostClipboard, type HostClipboardService, type CliRenderer, type EmbeddedTerminalRenderable, type MouseEvent, type Selection, type Renderable } from "@opentui/core";
 import {TerminalClipboard,type TerminalClipboardOutput} from "./terminal-clipboard.js";
+import {desktopClipboard} from "./desktop-clipboard.js";
 
 export interface ClipboardProblem {
   operation:"copy"|"paste";
@@ -19,7 +20,7 @@ export class ClipboardController {
   private terminal:TerminalClipboard;
 
   constructor(private renderer: CliRenderer, private notify: (message: string) => void, host?: HostClipboardService,private access:(problem:ClipboardProblem|null)=>void=()=>{},output?:TerminalClipboardOutput) {
-    this.host = host ?? createHostClipboard({ maxReadBytes: 1024 * 1024, maxWriteBytes: 1024 * 1024, timeoutMs: 2000 });
+    this.host = host ?? (process.env.WASH_DESKTOP_CLIPBOARD ? desktopClipboard(process.env.WASH_DESKTOP_CLIPBOARD) : createHostClipboard({ maxReadBytes: 1024 * 1024, maxWriteBytes: 1024 * 1024, timeoutMs: 2000 }));
     renderer.on("selection", this.selectionChanged);
     this.terminal=new TerminalClipboard(renderer,output);
   }
