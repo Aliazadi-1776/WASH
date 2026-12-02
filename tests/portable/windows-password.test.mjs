@@ -73,3 +73,8 @@ test('Windows first-use host key remains manual; forget removes saved password a
  const forgotten=(await h.client.saveProfile(saved,undefined,true)).profiles[0];assert.equal(forgotten.credential,undefined);
  await h.app.connect(connectionOf(forgotten));await h.until(()=>h.app.terminal.screen().text.includes('password:'));await h.ui.mockInput.typeText(f.password);h.ui.mockInput.pressEnter();await h.until(()=>h.app.terminal.screen().text.includes('PASSWORD_AUTH_OK>'));assert.ok(!h.app.terminal.screen().text.includes(f.password));
 });
+test('Windows missing vault entry falls back to hidden console input without accepting a stored secret elsewhere',options,async t=>{
+ const f=await fixture(t),h=await f.harness();const saved=(await h.client.saveProfile(f.profile,f.password)).profiles[0];
+ execFileSync('cmdkey.exe',[`/delete:WASH/SSH/${saved.id}`],{stdio:'ignore'});
+ await h.app.connect(connectionOf(saved));await h.until(()=>h.app.terminal.screen().text.includes('password:'));await h.ui.mockInput.typeText(f.password);h.ui.mockInput.pressEnter();await h.until(()=>h.app.terminal.screen().text.includes('PASSWORD_AUTH_OK>'));assert.equal(f.attempts(),1);assert.ok(!h.app.terminal.screen().text.includes(f.password));
+});

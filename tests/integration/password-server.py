@@ -5,7 +5,8 @@ import json
 import sys
 import asyncssh
 
-credentials = json.loads(sys.stdin.readline())
+# Pipes use the platform locale on Windows; the Node fixture always sends UTF-8.
+credentials = json.loads(sys.stdin.buffer.readline().decode("utf-8"))
 
 
 class Server(asyncssh.SSHServer):
