@@ -22,7 +22,7 @@ Local Linux verification for 0.6.2 (2026-12-02): 18 Rust, 10 TypeScript/native,
 11 portable/launcher and 64 integration tests passed, with no failures or skips.
 Real Wayland Ptyxis and foot identity/PTY/lifetime probes also passed. The installed
 source launcher was upgraded and a fresh WASH window opened successfully; existing
-user sessions were retained. Native Linux/Windows package results are checked in CI.
+user sessions were retained. Native Linux/Windows package results are checked in CI. The real AppImage is also executed with `--install-app`/`--uninstall-app` against an isolated prefix; its desktop entry must point to the persistent image and use `--app`, with a copied pixel icon.
 
 ## Repeatable gate
 

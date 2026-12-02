@@ -10,7 +10,7 @@ use windows::Win32::{
     },
     System::Com::{
         COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize,
-        StructuredStorage::{PropVariantClear, PropVariantToString},
+        StructuredStorage::{PROPVARIANT, PropVariantClear, PropVariantToString},
     },
     System::Console::{
         CONSOLE_MODE, GetConsoleMode, GetConsoleWindow, GetStdHandle, STD_INPUT_HANDLE,
@@ -26,6 +26,22 @@ use windows::Win32::{
     },
 };
 use windows::core::{HSTRING, w};
+
+struct WindowIdentity(IPropertyStore);
+impl Drop for WindowIdentity {
+    fn drop(&mut self) {
+        for key in [
+            PKEY_AppUserModel_ID,
+            PKEY_AppUserModel_RelaunchCommand,
+            PKEY_AppUserModel_RelaunchDisplayNameResource,
+            PKEY_AppUserModel_RelaunchIconResource,
+        ] {
+            // SAFETY: window properties are cleared before their console closes,
+            // as required by SHGetPropertyStoreForWindow. VT_EMPTY owns no memory.
+            let _ = unsafe { self.0.SetValue(&key, &PROPVARIANT::default()) };
+        }
+    }
+}
 
 pub fn run(mut args: impl Iterator<Item = OsString>) -> Result<i32, Box<dyn std::error::Error>> {
     let root = PathBuf::from(args.next().ok_or("Missing WASH directory")?);
@@ -60,6 +76,7 @@ pub fn run(mut args: impl Iterator<Item = OsString>) -> Result<i32, Box<dyn std:
         }
     }
     let _apartment = Apartment;
+    let identity;
     // SAFETY: this branch is reached only through wash-app's dedicated conhost.
     // Reject invisible ConPTY windows before changing any window properties.
     unsafe {
@@ -71,28 +88,28 @@ pub fn run(mut args: impl Iterator<Item = OsString>) -> Result<i32, Box<dyn std:
         }
         SetConsoleTitleW(w!("WASH"))?;
         SetCurrentProcessExplicitAppUserModelID(w!("io.github.aliazadi1776.Wash"))?;
-        let properties: IPropertyStore = SHGetPropertyStoreForWindow(window)?;
+        identity = WindowIdentity(SHGetPropertyStoreForWindow(window)?);
+        let properties = &identity.0;
         set_text(
-            &properties,
+            properties,
             &PKEY_AppUserModel_RelaunchCommand,
             &format!("\"{}\"", launcher.display()),
         )?;
         set_text(
-            &properties,
+            properties,
             &PKEY_AppUserModel_RelaunchIconResource,
             &format!("{},0", icon.display()),
         )?;
         set_text(
-            &properties,
+            properties,
             &PKEY_AppUserModel_RelaunchDisplayNameResource,
             &format!("@{},-101", launcher.display()),
         )?;
         set_text(
-            &properties,
+            properties,
             &PKEY_AppUserModel_ID,
             "io.github.aliazadi1776.Wash",
         )?;
-        properties.Commit()?;
         let big = LoadImageW(
             None,
             &icon_path,

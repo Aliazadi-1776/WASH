@@ -2,6 +2,16 @@
 set -eu
 wash_appdir=${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}
 wash_entry="$wash_appdir/usr/lib/wash/bin/wash-ssh"
+wash_runtime="$wash_appdir/usr/lib/wash/tools/node/bin/node"
+wash_installer="$wash_appdir/usr/lib/wash/scripts/install.mjs"
+case "${1:-}" in
+  --install-app)
+    shift
+    [ -n "${APPIMAGE:-}" ] || { printf '%s\n' 'Run --install-app using the actual AppImage file.' >&2; exit 1; }
+    exec "$wash_runtime" "$wash_installer" --appimage "$APPIMAGE" "$@" ;;
+  --uninstall-app) shift; exec "$wash_runtime" "$wash_installer" --uninstall "$@" ;;
+  --app) shift; exec "$wash_appdir/usr/lib/wash/bin/wash-app" "$@" ;;
+esac
 case "${1:-}" in --version|-v|--help|-h) exec "$wash_entry" "$@" ;; esac
 if [ -t 0 ] && [ -t 1 ]; then exec "$wash_entry" "$@"; fi
 exec "$wash_appdir/usr/lib/wash/bin/wash-app" "$@"

@@ -10,10 +10,11 @@ sudo apt install ./wash-ssh_0.6.2_amd64.deb
 sudo dnf install ./wash-ssh-0.6.2-1.x86_64.rpm
 # یا تک‌فایلی:
 chmod +x WASH-v0.6.2-linux-x86_64.AppImage
-./WASH-v0.6.2-linux-x86_64.AppImage
+./WASH-v0.6.2-linux-x86_64.AppImage --install-app
+# سپس WASH را از منوی برنامه‌ها باز کن.
 ```
 
-اگر FUSE نصب نیست، آرگومان `--appimage-extract-and-run` را بده. در ویندوز فایل `WASH-v0.6.2-windows-x64-setup.exe` را اجرا کن و بعد WASH را از Start باز کن. نصب خود WASH ادمین لازم ندارد.
+در AppImage گزینهٔ `--install-app` آیکن و ورودی منو را به همین فایل متصل می‌کند؛ فایل را جابه‌جا نکن. حذف ورودی منو: `--uninstall-app`؛ بازکردن مستقیم پنجرهٔ جدا: `--app`. اگر FUSE نصب نیست، آرگومان `--appimage-extract-and-run` را بده. در ویندوز فایل `WASH-v0.6.2-windows-x64-setup.exe` را اجرا کن و بعد WASH را از Start باز کن. نصب خود WASH ادمین لازم ندارد.
 
 ## نصب و اجرای مستقل از اپ
 

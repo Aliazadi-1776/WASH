@@ -74,6 +74,7 @@ test('Linux desktop launchers give the host WASH identity and preserve literal a
     const result = launch({ APPDIR: appdir }, args, join(appdir, 'AppRun'));
     assert.deepEqual(result.slice(0, 4), ['--standalone', `--gapplication-app-id=${id}`, '--new-window', '--title=WASH']);
     assert.deepEqual(result.slice(-args.length), args);
+    assert.deepEqual(launch({ APPDIR: appdir }, ['--app', ...args], join(appdir, 'AppRun')), result);
     assert.deepEqual(launch({ APPDIR: appdir, WAYLAND_DISPLAY: '', DISPLAY: '' }, ['--help'], join(appdir, 'AppRun')), ['--help']);
   });
 });

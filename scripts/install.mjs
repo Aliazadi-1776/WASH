@@ -10,10 +10,14 @@ import { createHash } from 'node:crypto';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { values } = parseArgs({ options: {
   prefix: { type: 'string' }, 'desktop-dir': { type: 'string' },
+  appimage: { type: 'string' },
   'no-desktop': { type: 'boolean' }, uninstall: { type: 'boolean' }, path: { type: 'boolean' },
 } });
 const windows = process.platform === 'win32';
 if (!windows && process.platform !== 'linux') throw new Error('The app installer supports Linux and Windows. The CLI can be run separately.');
+if (values.appimage && (windows || values['no-desktop'])) throw new Error('AppImage integration requires a Linux desktop entry.');
+const appimage = values.appimage ? resolve(values.appimage) : undefined;
+if (appimage) await access(appimage);
 const prefix = resolve(values.prefix ?? (windows
   ? join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData/Local'), 'Programs/WASH')
   : join(homedir(), '.local')));
@@ -91,16 +95,18 @@ if (values.uninstall) {
         $s.Description='WASH — Your servers. One terminal.';
         $s.Save();
       `, { WASH_INSTALL_SHORTCUT: shortcut, WASH_INSTALL_APP: appExe, WASH_INSTALL_ICON: icon });
-      const identity = spawnSync(appExe, ['--set-shortcut-id', shortcut], { stdio: 'ignore' });
-      if (identity.error || identity.status !== 0) throw new Error('Could not register the WASH shortcut application identity.');
+      const identity = spawnSync(appExe, ['--set-shortcut-id', shortcut], { encoding: 'utf8' });
+      if (identity.error || identity.status !== 0) throw new Error(`Could not register the WASH shortcut application identity: ${identity.error?.message ?? identity.stderr?.trim() ?? identity.status}`);
       await record(shortcut);
     }
   } else {
     const quoteShell = value => `'${value.replaceAll("'", "'\\''")}'`;
     const wrapper = join(prefix, 'bin/wash-ssh');
-    await put(wrapper, `#!/bin/sh\nexec ${quoteShell(join(root, 'bin/wash-ssh'))} "$@"\n`, 0o755);
     const appWrapper = join(prefix, 'bin/wash-app');
-    await put(appWrapper, `#!/bin/sh\nexec ${quoteShell(join(root, 'bin/wash-app'))} "$@"\n`, 0o755);
+    if (!appimage) {
+      await put(wrapper, `#!/bin/sh\nexec ${quoteShell(join(root, 'bin/wash-ssh'))} "$@"\n`, 0o755);
+      await put(appWrapper, `#!/bin/sh\nexec ${quoteShell(join(root, 'bin/wash-app'))} "$@"\n`, 0o755);
+    }
     if (!values['no-desktop']) {
       for (const size of [32, 48, 64, 128, 256, 512]) {
         await copy(join(root, `assets/wash-${size}.png`), join(prefix, `share/icons/hicolor/${size}x${size}/apps/wash-ssh.png`));
@@ -109,7 +115,8 @@ if (values.uninstall) {
       await copy(join(root, 'assets/wash.svg'), icon);
       const desktopQuote = value => `"${value.replace(/[\\"`$]/gu, char => `\\${char}`).replaceAll('%', '%%')}"`;
       const desktopDir = resolve(values['desktop-dir'] ?? join(prefix, 'share/applications'));
-      await put(join(desktopDir, 'io.github.aliazadi1776.Wash.desktop'), `[Desktop Entry]\nVersion=1.0\nType=Application\nName=WASH\nGenericName=SSH Workspace\nComment=Your servers. One terminal.\nExec=${desktopQuote(appWrapper)}\nIcon=${icon}\nTerminal=false\nStartupWMClass=io.github.aliazadi1776.Wash\nStartupNotify=false\nCategories=Network;RemoteAccess;\nKeywords=SSH;servers;terminal;split;workspace;\n`);
+      const appCommand = appimage ? `${desktopQuote(appimage)} --app` : desktopQuote(appWrapper);
+      await put(join(desktopDir, 'io.github.aliazadi1776.Wash.desktop'), `[Desktop Entry]\nVersion=1.0\nType=Application\nName=WASH\nGenericName=SSH Workspace\nComment=Your servers. One terminal.\nExec=${appCommand}\nIcon=${icon}\nTerminal=false\nStartupWMClass=io.github.aliazadi1776.Wash\nStartupNotify=false\nCategories=Network;RemoteAccess;\nKeywords=SSH;servers;terminal;split;workspace;\n`);
       // Optional desktop caches; no root privileges or service changes.
       spawnSync('update-desktop-database', [desktopDir], { stdio: 'ignore' });
       spawnSync('gtk-update-icon-cache', ['-f', '-t', join(prefix, 'share/icons/hicolor')], { stdio: 'ignore' });
@@ -120,6 +127,8 @@ if (values.uninstall) {
   // Retain records from earlier installs so --no-desktop upgrades remain uninstallable.
   const written = new Set(files.map(entry => entry.path));
   for (const entry of previous?.files ?? []) if (!written.has(entry.path)) files.push(entry);
-  await writeFile(manifestPath, JSON.stringify({ source: root, files, addedPath: addedPath || previous?.addedPath || false }, null, 2));
-  console.log(`Installed WASH${values['no-desktop'] ? ' CLI' : ' app and CLI'} in ${prefix}.\nKeep the source/bundle directory in place. Run wash-ssh from a new terminal, or open WASH from your app menu.`);
+  await writeFile(manifestPath, JSON.stringify({ source: appimage ?? root, files, addedPath: addedPath || previous?.addedPath || false }, null, 2));
+  console.log(appimage
+    ? `Installed WASH AppImage menu entry and pixel icon in ${prefix}.\nKeep ${appimage} in place. Open WASH from your app menu.`
+    : `Installed WASH${values['no-desktop'] ? ' CLI' : ' app and CLI'} in ${prefix}.\nKeep the source/bundle directory in place. Run wash-ssh from a new terminal, or open WASH from your app menu.`);
 }

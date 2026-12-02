@@ -22,21 +22,24 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         // ShellLink interfaces on the installer-created, per-user shortcut.
         unsafe {
             CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-            let result = (|| -> windows::core::Result<()> {
-                let shell: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            let result = (|| -> Result<(), Box<dyn std::error::Error>> {
+                let shell: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)
+                    .map_err(|e| format!("Create ShellLink: {e}"))?;
                 let file: IPersistFile = shell.cast()?;
                 file.Load(
                     &HSTRING::from(link.to_string_lossy().as_ref()),
                     STGM_READWRITE,
-                )?;
+                )
+                .map_err(|e| format!("Load shortcut: {e}"))?;
                 let properties: IPropertyStore = shell.cast()?;
                 desktop_properties::set_text(
                     &properties,
                     &PKEY_AppUserModel_ID,
                     "io.github.aliazadi1776.Wash",
-                )?;
-                properties.Commit()?;
-                file.Save(None, true)?;
+                )
+                .map_err(|e| format!("Set shortcut identity: {e}"))?;
+                file.Save(None, true)
+                    .map_err(|e| format!("Save shortcut: {e}"))?;
                 Ok(())
             })();
             CoUninitialize();
@@ -77,6 +80,7 @@ fn main() {
     match run() {
         Ok(code) => std::process::exit(code),
         Err(error) => {
+            eprintln!("WASH app: {error}");
             // Automated diagnostic invocations must fail without a modal box.
             if !std::env::args_os()
                 .any(|arg| arg == "--desktop-check" || arg == "--set-shortcut-id")

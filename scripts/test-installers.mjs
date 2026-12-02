@@ -1,5 +1,6 @@
 // Actual native installer installation, host-terminal execution and removal.
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -16,6 +17,17 @@ if (process.platform === 'win32') {
 } else {
   const base = `WASH-v${version}-linux-x86_64.AppImage`;
   run(join(root, 'deliverables', base), ['--version'], { APPIMAGE_EXTRACT_AND_RUN: '1' });
+  const prefix = await mkdtemp(join(tmpdir(), 'wash appimage menu '));
+  try {
+    run(join(root, 'deliverables', base), ['--install-app', '--prefix', prefix], { APPIMAGE_EXTRACT_AND_RUN: '1' });
+    const menu = join(prefix, 'share/applications/io.github.aliazadi1776.Wash.desktop');
+    const entry = await readFile(menu, 'utf8');
+    if (!entry.includes(`${base}" --app`) || !entry.includes('Terminal=false')) throw new Error('AppImage menu does not launch the persistent AppImage file as an app.');
+    run('desktop-file-validate', [menu]);
+    await readFile(join(prefix, 'share/icons/hicolor/scalable/apps/wash-ssh.svg'));
+    run(join(root, 'deliverables', base), ['--uninstall-app', '--prefix', prefix], { APPIMAGE_EXTRACT_AND_RUN: '1' });
+    if (await readFile(menu).then(() => true, () => false)) throw new Error('AppImage menu remains after integration removal.');
+  } finally { await rm(prefix, { recursive: true, force: true }); }
   run(join(root, 'target/debug/examples/host-smoke'), [root], {
     WASH_TEST_ENTRY: join(root, 'deliverables', base), APPIMAGE_EXTRACT_AND_RUN: '1',
   });
