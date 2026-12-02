@@ -40,7 +40,7 @@ def chunk(name, data):
     return struct.pack('>I', len(data)) + name + data + struct.pack('>I', zlib.crc32(name + data))
 
 
-def png(size):
+def rgba_pixels(size):
     pixels = bytearray(size * size * 4)
     for x, y, w, h, color in rects:
         rgba = bytes.fromhex(color[1:]) + b'\xff'
@@ -48,17 +48,40 @@ def png(size):
             for px in range(x * size // 32, (x + w) * size // 32):
                 offset = (py * size + px) * 4
                 pixels[offset:offset + 4] = rgba
+    return pixels
+
+
+def png(size):
+    pixels = rgba_pixels(size)
     rows = b''.join(b'\0' + pixels[y * size * 4:(y + 1) * size * 4] for y in range(size))
     return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0))
             + chunk(b'IDAT', zlib.compress(rows, 9)) + chunk(b'IEND', b''))
+
+
+def dib(size):
+    # Small Windows icons use a bottom-up BGRA DIB and DWORD-aligned AND mask.
+    # This also supports .NET Framework's Icon.ToBitmap; retain PNG at 256px.
+    pixels = rgba_pixels(size)
+    xor = bytearray()
+    stride = ((size + 31) // 32) * 4
+    mask = bytearray(stride * size)
+    for row, y in enumerate(range(size - 1, -1, -1)):
+        for x in range(size):
+            r, g, b, a = pixels[(y * size + x) * 4:(y * size + x + 1) * 4]
+            xor += bytes((b, g, r, a))
+            if not a:
+                mask[row * stride + x // 8] |= 1 << (7 - x % 8)
+    header = struct.pack('<IiiHHIIiiII', 40, size, size * 2, 1, 32, 0,
+                         len(xor) + len(mask), 0, 0, 0, 0)
+    return header + xor + mask
 
 
 images = []
 for size in (32, 48, 64, 128, 256, 512):
     data = png(size)
     (root / f'wash-{size}.png').write_bytes(data)
-    if size <= 256:
-        images.append((size, data))
+for size in (16, 32, 48, 64, 128, 256):
+    images.append((size, png(size) if size == 256 else dib(size)))
 offset = 6 + 16 * len(images)
 entries = []
 for size, data in images:
