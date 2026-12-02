@@ -42,10 +42,11 @@ def put(path, text, mode=0o644):
 
 def payload(destination):
     shutil.copytree(STAGE, destination / 'usr/lib/wash')
-    put(destination / 'usr/bin/wash-ssh', '''#!/bin/sh
+    for entry in ('wash-ssh', 'wash-app'):
+        put(destination / f'usr/bin/{entry}', f'''#!/bin/sh
 set -eu
 wash_lib=$(CDPATH= cd -- "$(dirname -- "$0")/../lib/wash" && pwd)
-exec "$wash_lib/bin/wash-ssh" "$@"
+exec "$wash_lib/bin/{entry}" "$@"
 ''', 0o755)
     for size in (32, 48, 64, 128, 256, 512):
         path = destination / f'usr/share/icons/hicolor/{size}x{size}/apps/wash-ssh.png'
@@ -72,7 +73,7 @@ Architecture: amd64
 Maintainer: Aliazadi-1776 <141607541+Aliazadi-1776@users.noreply.github.com>
 Installed-Size: {size}
 Depends: libc6 (>= {GLIBC}), libstdc++6 (>= 13), libgcc-s1, libatomic1, openssh-client
-Recommends: libsecret-tools
+Recommends: libsecret-tools, ptyxis | kitty | foot | xterm
 Homepage: https://github.com/Aliazadi-1776/WASH
 Description: Terminal-native SSH workspace with tabs and split panes
  WASH bundles its Node runtime and Rust PTY engine. System OpenSSH owns
@@ -107,7 +108,7 @@ URL: https://github.com/Aliazadi-1776/WASH
 BuildArch: x86_64
 AutoReqProv: no
 Requires: glibc >= {GLIBC}, libstdc++ >= 13, libgcc, libatomic, openssh-clients, /bin/sh
-Recommends: libsecret
+Recommends: libsecret, (ptyxis or kitty or foot or xterm)
 %description
 WASH bundles its Node runtime and Rust PTY engine. System OpenSSH owns
 authentication and host-key checks. User profiles survive package removal.
@@ -119,6 +120,7 @@ cp -a "{directory}/." "%{{buildroot}}/"
 %files
 %defattr(-,root,root,-)
 /usr/bin/wash-ssh
+/usr/bin/wash-app
 /usr/lib/wash
 /usr/share/applications/io.github.aliazadi1776.Wash.desktop
 /usr/share/icons/hicolor/*/apps/wash-ssh.*

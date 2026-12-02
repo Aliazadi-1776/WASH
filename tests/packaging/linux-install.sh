@@ -9,7 +9,11 @@ else
   dnf -y install "/work/deliverables/wash-ssh-${WASH_VERSION}-1.x86_64.rpm"
 fi
 test "$(wash-ssh --version)" = "WASH $WASH_VERSION"
+test "$(wash-app --version)" = "WASH $WASH_VERSION"
 test -f /usr/share/applications/io.github.aliazadi1776.Wash.desktop
+grep -qx 'Terminal=false' /usr/share/applications/io.github.aliazadi1776.Wash.desktop
+grep -qx 'Exec=wash-app' /usr/share/applications/io.github.aliazadi1776.Wash.desktop
+grep -qx 'StartupWMClass=io.github.aliazadi1776.Wash' /usr/share/applications/io.github.aliazadi1776.Wash.desktop
 test -f /usr/share/icons/hicolor/scalable/apps/wash-ssh.svg
 WASH_NODE=/usr/lib/wash/tools/node/bin/node /work/target/debug/examples/host-smoke /usr/lib/wash
 mkdir -p "$HOME/.config/wash"
@@ -21,6 +25,7 @@ else
   dnf -y remove wash-ssh
 fi
 test ! -e /usr/bin/wash-ssh
+test ! -e /usr/bin/wash-app
 test ! -e /usr/lib/wash/tools/node/bin/node
 test ! -e /usr/share/applications/io.github.aliazadi1776.Wash.desktop
 grep -q 'preserve profile data' "$HOME/.config/wash/installer-sentinel"

@@ -4,17 +4,4 @@ wash_appdir=${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}
 wash_entry="$wash_appdir/usr/lib/wash/bin/wash-ssh"
 case "${1:-}" in --version|-v|--help|-h) exec "$wash_entry" "$@" ;; esac
 if [ -t 0 ] && [ -t 1 ]; then exec "$wash_entry" "$@"; fi
-# The terminal must stay alive until WASH exits, keeping the AppImage mounted.
-if command -v gnome-terminal >/dev/null 2>&1; then
-  exec gnome-terminal --wait --title=WASH -- "$wash_entry" "$@"
-elif command -v konsole >/dev/null 2>&1; then
-  exec konsole --separate --nofork -e "$wash_entry" "$@"
-elif command -v xfce4-terminal >/dev/null 2>&1; then
-  exec xfce4-terminal --disable-server --execute "$wash_entry" "$@"
-elif command -v kitty >/dev/null 2>&1; then
-  exec kitty --title WASH "$wash_entry" "$@"
-elif command -v xterm >/dev/null 2>&1; then
-  exec xterm -T WASH -e "$wash_entry" "$@"
-fi
-printf '%s\n' 'WASH needs a terminal. Run this AppImage from your terminal, or install a supported terminal emulator.' >&2
-exit 1
+exec "$wash_appdir/usr/lib/wash/bin/wash-app" "$@"

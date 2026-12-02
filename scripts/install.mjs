@@ -90,6 +90,8 @@ if (values.uninstall) {
     const quoteShell = value => `'${value.replaceAll("'", "'\\''")}'`;
     const wrapper = join(prefix, 'bin/wash-ssh');
     await put(wrapper, `#!/bin/sh\nexec ${quoteShell(join(root, 'bin/wash-ssh'))} "$@"\n`, 0o755);
+    const appWrapper = join(prefix, 'bin/wash-app');
+    await put(appWrapper, `#!/bin/sh\nexec ${quoteShell(join(root, 'bin/wash-app'))} "$@"\n`, 0o755);
     if (!values['no-desktop']) {
       for (const size of [32, 48, 64, 128, 256, 512]) {
         await copy(join(root, `assets/wash-${size}.png`), join(prefix, `share/icons/hicolor/${size}x${size}/apps/wash-ssh.png`));
@@ -98,7 +100,7 @@ if (values.uninstall) {
       await copy(join(root, 'assets/wash.svg'), icon);
       const desktopQuote = value => `"${value.replace(/[\\"`$]/gu, char => `\\${char}`).replaceAll('%', '%%')}"`;
       const desktopDir = resolve(values['desktop-dir'] ?? join(prefix, 'share/applications'));
-      await put(join(desktopDir, 'io.github.aliazadi1776.Wash.desktop'), `[Desktop Entry]\nVersion=1.0\nType=Application\nName=WASH\nGenericName=SSH Workspace\nComment=Your servers. One terminal.\nExec=${desktopQuote(wrapper)}\nIcon=${icon}\nTerminal=true\nStartupNotify=false\nCategories=Network;RemoteAccess;\nKeywords=SSH;servers;terminal;split;workspace;\n`);
+      await put(join(desktopDir, 'io.github.aliazadi1776.Wash.desktop'), `[Desktop Entry]\nVersion=1.0\nType=Application\nName=WASH\nGenericName=SSH Workspace\nComment=Your servers. One terminal.\nExec=${desktopQuote(appWrapper)}\nIcon=${icon}\nTerminal=false\nStartupWMClass=io.github.aliazadi1776.Wash\nStartupNotify=false\nCategories=Network;RemoteAccess;\nKeywords=SSH;servers;terminal;split;workspace;\n`);
       // Optional desktop caches; no root privileges or service changes.
       spawnSync('update-desktop-database', [desktopDir], { stdio: 'ignore' });
       spawnSync('gtk-update-icon-cache', ['-f', '-t', join(prefix, 'share/icons/hicolor')], { stdio: 'ignore' });

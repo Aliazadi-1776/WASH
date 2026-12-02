@@ -38,7 +38,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y desktop-file-utils openssh-server zsh vim neovim nano htop tmux libsecret-tools gnome-keyring dbus-x11 xvfb xauth rpm squashfs-tools
+          sudo apt-get install -y desktop-file-utils openssh-server zsh vim neovim nano htop tmux libsecret-tools gnome-keyring dbus-x11 xvfb xauth rpm squashfs-tools foot weston
           sudo mkdir -p /run/sshd
       - name: Compile
         run: npm run build
@@ -53,6 +53,9 @@ jobs:
         run: npm run test:portable
         env:
           WASH_TEST_PYTHON: python
+      - name: Real Wayland window identity, host PTY and foreground lifetime
+        if: runner.os == 'Linux'
+        run: sh tests/packaging/desktop-ci.sh
       - name: Real host PTY / ConPTY startup, keyboard, resize and cleanup
         run: cargo run --locked --example host-smoke -- "${{ github.workspace }}"
         env:

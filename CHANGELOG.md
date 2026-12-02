@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2 — Linux desktop window identity — 2026-12-02
+
+- The Linux menu launches a dedicated WASH window with the `_W` icon and matching Wayland application id / X11 class, instead of grouping it under the default terminal.
+- A shared `wash-app` launcher serves source installs, DEB/RPM and AppImage desktop launch. Ptyxis runs standalone so its custom app id takes effect and an AppImage remains mounted until the window closes. kitty, foot and xterm provide compatible alternatives.
+- CLI usage remains available inside any terminal. Desktop host requirements and upgrade instructions are documented; package removal preserves user data.
+- Regression tests cover host selection, app identity arguments, literal argument forwarding, headless help/version, desktop registration and AppImage dispatch.
+
 ## 0.6.1 — native installation packages — 2026-11-30
 
 - Windows per-user EXE installer with pixel icon, Start-menu/optional desktop shortcuts and standard uninstaller.
