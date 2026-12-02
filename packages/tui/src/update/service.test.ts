@@ -21,3 +21,10 @@ test('source updates notify without downloading; unavailable network leaves app 
  // A persisted opt-out also survives a restart without touching profile config.
  await writeFile(join(config,'config.toml'),'user profiles');await service.toggle();assert.equal(await readFile(join(config,'config.toml'),'utf8'),'user profiles');
 });
+test('cancelled checks cannot start a late background download after cancellation',async t=>{
+ const config=await mkdtemp(join(tmpdir(),'wash-update-cancel-'));t.after(()=>rm(config,{recursive:true,force:true}));
+ let finish!:(value:Release)=>void,downloads=0;const deferred=new Promise<Release>(resolve=>{finish=resolve;});
+ const io:UpdateIO={async check(){return deferred;},async verify(){throw new Error('not cached');},async download(){downloads++;throw new Error('Cancelled download started');},async apply(){return {message:''};}};
+ const service=new UpdateService('0.7.0',{kind:'bundle',root:config,prefix:config},config,io);t.after(()=>service.dispose());
+ const pending=service.check();service.cancel();finish(release);await pending;assert.equal(downloads,0);assert.equal(service.phase,'idle');assert.match(service.message,/cancelled/);
+});

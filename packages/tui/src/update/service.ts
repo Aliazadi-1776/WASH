@@ -37,6 +37,7 @@ export class UpdateService extends EventEmitter {
   this.state('checking','Checking GitHub for a newer WASH release…');
   try{
    this.release=await this.io.check(this.version,this.installation.kind,signal);this.lastCheck=Date.now();await this.save();
+   if(control.signal.aborted||this.disposed)return;
    if(!this.release){this.state('idle',`WASH ${this.version} is up to date.`);return;}
    if(this.installation.kind==='source'){this.state('available',`WASH ${this.release.version} is available. Update your source with Git and rebuild; local changes are preserved.`);return;}
    await this.download();
@@ -49,6 +50,7 @@ export class UpdateService extends EventEmitter {
   try{
    const candidate=join(this.directory,release.name);
    try{await this.io.verify(candidate,release);this.file=candidate;}catch{this.file=await this.io.download(release,this.directory,signal,percent=>{this.percent=percent;this.emit('change');});}
+   if(control.signal.aborted||this.disposed)return;
    // Retain only this release's owned download, not arbitrary user cache files.
    for(const name of await readdir(this.directory))if(name!==release.name&&/^(?:WASH-v\d+\.\d+\.\d+-(?:windows-x64-setup\.exe|linux-x86_64\.AppImage|linux-x64\.tar\.gz)|wash-ssh[-_]\d+\.\d+\.\d+.*\.(?:deb|rpm))(?:\.[a-f0-9-]{36})?(?:\.partial)?$/u.test(name)){const path=join(this.directory,name);if(!name.endsWith('.partial')||Date.now()-(await stat(path)).mtimeMs>24*60*60*1000)await rm(path,{force:true});}
    this.state('ready',`WASH ${release.version} is downloaded and verified. Install when your SSH sessions are closed.`);
