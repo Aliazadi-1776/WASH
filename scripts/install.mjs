@@ -5,7 +5,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const { values } = parseArgs({ options: {
@@ -95,8 +95,11 @@ if (values.uninstall) {
         $s.Description='WASH — Your servers. One terminal.';
         $s.Save();
       `, { WASH_INSTALL_SHORTCUT: shortcut, WASH_INSTALL_APP: appExe, WASH_INSTALL_ICON: icon });
-      const identity = spawnSync(appExe, ['--set-shortcut-id', shortcut], { encoding: 'utf8' });
-      if (identity.error || identity.status !== 0) throw new Error(`Could not register the WASH shortcut application identity: ${identity.error?.message ?? identity.stderr?.trim() ?? identity.status}`);
+      const errorFile = join(menu, `.wash-identity-${randomUUID()}.json`);
+      const identity = spawnSync(appExe, ['--set-shortcut-id', shortcut, errorFile], { encoding: 'utf8' });
+      const details = await readFile(errorFile, 'utf8').catch(() => '');
+      await rm(errorFile, { force: true });
+      if (identity.error || identity.status !== 0) throw new Error(`Could not register the WASH shortcut application identity: ${identity.error?.message || details || identity.stderr?.trim() || `exit code ${identity.status} (0x${(identity.status >>> 0).toString(16)})`}`);
       await record(shortcut);
     }
   } else {

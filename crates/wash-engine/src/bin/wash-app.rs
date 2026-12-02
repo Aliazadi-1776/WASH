@@ -81,6 +81,20 @@ fn main() {
         Ok(code) => std::process::exit(code),
         Err(error) => {
             eprintln!("WASH app: {error}");
+            let args: Vec<_> = std::env::args_os().skip(1).collect();
+            let report = if args.first().is_some_and(|arg| arg == "--set-shortcut-id") {
+                args.get(2)
+            } else if args.first().is_some_and(|arg| arg == "--desktop-check") {
+                args.get(1)
+            } else {
+                None
+            };
+            if let Some(report) = report {
+                let _ = std::fs::write(
+                    report,
+                    serde_json::json!({"error": error.to_string()}).to_string(),
+                );
+            }
             // Automated diagnostic invocations must fail without a modal box.
             if !std::env::args_os()
                 .any(|arg| arg == "--desktop-check" || arg == "--set-shortcut-id")
