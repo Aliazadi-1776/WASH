@@ -1,4 +1,4 @@
-# Desktop window — 0.7.0
+# Desktop window — 0.8.0
 
 The Linux desktop entry launches `wash-app`, which execs WASH's own `wash-window`
 GTK4 application. Its VTE widget owns the outer PTY and runs the existing Node /
@@ -83,6 +83,15 @@ Core 0.9.9 declares optional selection colors differently on `CliRenderer` and `
 
 ## Optional saved passwords and pane zoom — 0.5.0
 
-Rust credentials.rs owns libsecret CLI calls and public profile/endpoint bindings; askpass.rs handles the OpenSSH private reply pipe and manual PTY fallback. A 0700 directory with a secret-free one-use marker belongs to each saved-password SSH session. Profile credential operations run as at most four cancellable workers, so keyring unlock cannot block input, resize or shutdown. Sensitive values enter only transient profile_save IPC and never config reads, argv, env or application logs. SecretInput keeps only bullets in the native editor and clears private drafts on save/cancel. Detailed limits/review: PASSWORD-SECURITY-REVIEW.md.
+Rust credentials.rs owns OS-vault dispatch (Linux libsecret CLI and Windows Credential Manager) and public profile/endpoint bindings; askpass.rs handles the OpenSSH private reply pipe and manual PTY fallback. Linux uses a 0700 directory with a secret-free one-use marker; Windows uses a random session-local one-permit semaphore with an owner/SYSTEM-only DACL. Each belongs to one saved-password SSH session. Profile credential operations run as at most four cancellable workers, so keyring unlock cannot block input, resize or shutdown. Sensitive values enter only transient profile_save IPC and never config reads, argv, env or application logs. SecretInput keeps only bullets in the native editor and clears private drafts on save/cancel. Detailed limits/review: PASSWORD-SECURITY-REVIEW.md.
 
 Zoom is workspace-local transient state. Canvas renders the focused leaf at the workspace size while retaining the original split tree and navigation rectangles. PTY resizing still uses native terminal callbacks; hidden SSH processes remain alive. Double-click header and Ctrl+Space Z toggle it; splits/grid/close restore the split view. Saved layouts retain the original geometry, without persisting zoom state.
+
+
+Automatic updates run in the frontend's separate update modules; they never receive
+SSH connection data or credentials. Public GitHub release metadata chooses a
+strict platform filename and SHA-256. Network reads, redirects, file size and
+download lifetime are bounded. Updates use an independent updates.json preference
+file and updates/ cache beside config.toml. The UI remains responsive and does not
+open a modal during automatic checks. See UPDATES.md for platform installation,
+trust boundaries and limits.

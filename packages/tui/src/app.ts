@@ -16,6 +16,8 @@ import {StatusBar} from "./ui/status-bar.js";
 import {CommandPicker,type QuickCommand} from "./ui/command-picker.js";
 import {ClipboardAccessDialog} from "./ui/clipboard-access.js";
 import type {TerminalClipboardOutput} from "./ui/terminal-clipboard.js";
+import {UpdateDialog} from "./ui/updates.js";
+import type {UpdateService} from "./update/service.js";
 export { palette } from "./ui/controls.js";
 
 export class WashApp {
@@ -30,6 +32,7 @@ export class WashApp {
   private help: BoxRenderable;
   private status: StatusBar;
   private commands:CommandPicker;
+  private updates:UpdateDialog|undefined;
   private clipboardAccess:ClipboardAccessDialog;
   private rail: BoxRenderable;
   private views = new Map<number, Workspace>();
@@ -56,7 +59,7 @@ export class WashApp {
   get paneIds():number[]{return [...this.activeGroup.panes.keys()];}
   get activePaneId():number{return this.active.id;}
 
-  constructor(readonly renderer: CliRenderer, private client: EngineClient, private quit: () => void, connectionDefaults: Omit<Connection, "target"> = {}, clipboardHost?: HostClipboardService,clipboardOutput?:TerminalClipboardOutput) {
+  constructor(readonly renderer: CliRenderer, private client: EngineClient, private quit: () => void, connectionDefaults: Omit<Connection, "target"> = {}, clipboardHost?: HostClipboardService,clipboardOutput?:TerminalClipboardOutput,updateService?:UpdateService) {
     const ctx = context(renderer);
     this.root = new BoxRenderable(ctx, { id: "wash", width: "100%", height: "100%", backgroundColor: palette.ink, onMouseDown: (event) => { if (event.button === 0) { this.menu.hide(); this.tabMenu.hide(); this.layoutMenu.hide(); } } }); renderer.root.add(this.root);
     this.toolbar = new Toolbar(renderer, [
@@ -64,6 +67,7 @@ export class WashApp {
       { label: "Copy", run: () => { void this.clipboard.copy(); } }, { label: "Paste", run: () => { void this.clipboard.paste(); } },
       { label: "Split", run: () => this.showLayoutMenu() }, { label: "Servers", run: () => this.library.toggle() }, { label: "Reconnect", run: () => this.reconnect() }, { label: "Help", run: () => this.showHelp() }, { label: "Quit", run: quit },
       {label:"Commands",run:()=>this.showCommands()},
+      ...(updateService?[{label:"Updates",run:()=>this.updates?.show()}]:[]),
     ]);
     this.status = new StatusBar(renderer);
     this.rail = new BoxRenderable(ctx, { id: "focus", position: "absolute", left: 0, top: 2, width: 1, border: ["left"], borderColor: palette.amber, shouldFill: false });
@@ -104,9 +108,10 @@ export class WashApp {
     for(const input of this.library.inputs)this.clipboard.attach(input,(event)=>this.menu.show(event.x,event.y,renderer.width,renderer.height));
     for (const input of this.form.inputs) this.clipboard.attach(input, (event) => this.menu.show(event.x, event.y, renderer.width, renderer.height));
     this.help = new BoxRenderable(ctx, { id: "help", position: "absolute", zIndex: 90, width: 76, height: 22, backgroundColor: palette.surface, border: true, borderColor: palette.rule, visible: false, focusable: true });
-    this.help.add(new TextRenderable(ctx, { position: "absolute", top: 0, left: 1, width: 72, height: 19, fg: palette.text, content: "WASH · Keyboard\n\nPrefix: Ctrl+Space or F12 (Windows/Linux). Release, then the key.\nPrefix then P: search every command.\nCtrl+Space, then T: new tab; 1..9: switch tab.\nCtrl+Space, then C / V: copy selection / paste.\nCtrl+Space, then D: connect another server beside this one.\nCtrl+Space, then arrows: resize; Z: zoom / restore pane.\nCtrl+Space, then M: menu; arrows / Enter choose.\nCtrl+Shift+Right / Down: split. Ctrl+Shift+G: grid.\nAlt+Arrow: focus pane. Ctrl+Space, then X / W: close pane / tab.\nCtrl+Space, then S: show/hide servers; Esc or × also closes.\nSaved list: arrows / Enter open; F2 edit; Delete remove.\nConnection form: F4 saved servers. Profile: F5 save/connect.\nCommands: Copy visible terminal screen works without a mouse.\nBlocked clipboard: Retry or Ask terminal; approve if prompted.\nMiddle click: paste. Linux app: Ctrl+Shift+C / V copy / paste.\nCtrl+Space, then H / Q: help / quit. Escape returns.\nCtrl+C/D/Z/W keep their shell meanings.", selectable: false }));
+    this.help.add(new TextRenderable(ctx, { position: "absolute", top: 0, left: 1, width: 72, height: 19, fg: palette.text, content: "WASH · Keyboard\n\nPrefix: Ctrl+Space or F12 (Windows/Linux). Release, then the key.\nPrefix then P: search every command.\nCtrl+Space, then T: new tab; 1..9: switch tab.\nCtrl+Space, then C / V: copy selection / paste.\nCtrl+Space, then D: connect another server beside this one.\nCtrl+Space, then arrows: resize; Z: zoom / restore pane.\nCtrl+Space, then M: menu; arrows / Enter choose.\nCtrl+Shift+Right / Down: split. Ctrl+Shift+G: grid.\nAlt+Arrow: focus pane. Ctrl+Space, then X / W: close pane / tab.\nCtrl+Space, then S: show/hide servers; Esc or × also closes.\nSaved list: arrows / Enter open; F2 edit; Delete remove.\nConnection form: F4 saved servers. Profile: F5 save/connect.\nCommands: Copy visible terminal screen works without a mouse.\nBlocked clipboard: Retry or Ask terminal; approve if prompted.\nMiddle click: paste. Linux app: Ctrl+Shift+C / V copy / paste.\nCtrl+Space, then U: updates; H / Q: help / quit. Escape returns.\nCtrl+C/D/Z/W keep their shell meanings.", selectable: false }));
     this.help.add(new TextRenderable(ctx, { position: "absolute", top: 19, left: 1, height: 1, content: " Close · Escape ", fg: palette.ink, bg: palette.amber, selectable: false, onMouseDown: (event) => { if (event.button === 0) { event.stopPropagation(); this.closeHelp(); } } }));
     for (const child of [this.toolbar.root, this.strip.root, this.status, this.rail, this.form.root, this.help, this.menu.root, this.tabMenu.root, this.rename.root,this.layoutMenu.root,this.toolbar.overflow.root]) this.root.add(child);
+    if(updateService){this.updates=new UpdateDialog(renderer,updateService,()=>this.allPanes().filter(p=>["starting","ssh_running","closing"].includes(p.bridge.status.state)).length,()=>this.focusActive(),quit,message=>this.notify(message));this.root.add(this.updates.shade);this.root.add(this.updates.root);}
     const initial = this.createWorkspace(); this.activeId = initial.id;
     renderer.keyInput.on("keypress", this.keypress); renderer.on("resize", this.resize); client.on("fault", this.engineFault);
     this.resize(); this.form.show(); this.refreshStatus();
@@ -180,6 +185,7 @@ export class WashApp {
   async dispose():Promise<void>{
     if(this.quitting)return;this.quitting=true;clearTimeout(this.leaderTimer);clearTimeout(this.messageTimer);
     this.renderer.keyInput.off("keypress",this.keypress);this.renderer.off("resize",this.resize);this.client.off("fault",this.engineFault);
+    this.updates?.dispose();
     await this.clipboard.dispose();await Promise.all(this.allPanes().map(pane=>pane.bridge.dispose()));
   }
   private createPane():SessionView{
@@ -249,6 +255,7 @@ export class WashApp {
       {id:"help",label:"Quick help",hint:"Ctrl+Space H",run:()=>this.showHelp()},
       {id:"quit",label:"Quit WASH",hint:"Ctrl+Space Q",run:()=>this.quit()},
     ];
+    if(this.updates)actions.push({id:"updates",label:"Check for updates / automatic updates",hint:"F12 U",run:()=>this.updates!.show()});
     for(const group of this.views.values())actions.push({id:`tab-${group.id}`,label:`Switch tab · ${[...this.views.keys()].indexOf(group.id)+1} / ${group.name}`,keywords:"workspace",run:()=>this.selectTab(group.id)});
     for(const profile of this.library.profiles)actions.push({id:`server-${profile.id}`,label:`Connect · ${profile.name}`,keywords:`${profile.target} ${profile.group}`,run:async()=>{if(this.active.connection)await this.newTab(connectionOf(profile));else await this.connect(connectionOf(profile));}});
     for(const layout of this.library.layouts)actions.push({id:`layout-${layout.id}`,label:`Open layout · ${layout.name}`,run:()=>this.restoreLayout(layout)});
@@ -258,7 +265,7 @@ export class WashApp {
   private toggleZoom(id=this.active.id):void{const group=this.groupFor(id);if(!group||group.panes.size<2){this.notify("This pane already fills the workspace.");return;}this.focusPane(id);group.zoomed=!group.zoomed;this.resize();this.focusActive();this.notify(group.zoomed?"Pane zoomed. Double-click its header or Ctrl+Space then Z to restore.":"Split layout restored.");}
   private notify(message: string): void { this.status.content = ` ${message}`; clearTimeout(this.messageTimer); this.messageTimer = setTimeout(() => this.refreshStatus(), 5000); }
   private resize = (): void => {
-    this.toolbar.resize(this.renderer.width); this.status.layout(this.renderer.width); this.status.top = Math.max(0, this.renderer.height - 1);this.commands.resize();
+    this.toolbar.resize(this.renderer.width); this.status.layout(this.renderer.width); this.status.top = Math.max(0, this.renderer.height - 1);this.commands.resize();this.updates?.resize();
     this.clipboardAccess.resize();
     this.status.setCounts(this.views.size,this.allPanes().length);
     const rows = Math.max(1, Math.min(250, this.renderer.height - 3));
@@ -269,6 +276,7 @@ export class WashApp {
   private keypress = (key: KeyEvent): void => {
     if (key.eventType === "release") return; const consume = (): void => { key.preventDefault(); key.stopPropagation(); };
     const name = key.name.toLowerCase();
+    if(this.updates?.root.visible){this.updates.handleKey(key);return;}
     if(this.clipboardAccess.root.visible){this.clipboardAccess.handleKey(key);return;}
     if ((key.ctrl && key.shift && name === "c") || (key.ctrl && name === "insert")) { consume(); void this.clipboard.copy(); return; }
     if ((key.ctrl && key.shift && name === "v") || (key.shift && name === "insert")) { consume(); void this.clipboard.paste(); return; }
@@ -296,13 +304,14 @@ export class WashApp {
     if ((key.ctrl && name === "space") || key.sequence === "\x00" || (name === "f12" && !key.ctrl && !key.meta && !key.shift)) {
       consume(); if (this.leader) { this.leader = false; if (this.bridge.session !== undefined) this.client.input(this.bridge.session, name === "f12" ? this.terminal.encodeKey(key) : Uint8Array.of(0)); } else this.leader = true;
       clearTimeout(this.leaderTimer); if (this.leader) this.leaderTimer = setTimeout(() => { this.leader = false; this.refreshStatus(); }, 3000);
-      this.status.content = this.leader ? " T Tab · D Server beside · P Commands · V Paste · C Copy · H Help · Esc Cancel" : " Copy/Paste and Help are in the toolbar"; return;
+      this.status.content = this.leader ? " T Tab · D Server beside · P Commands · V Paste · C Copy · U Updates · H Help · Esc Cancel" : " Copy/Paste and Help are in the toolbar"; return;
     }
     if (!this.leader) { this.form.handleKey(key); return; } this.leader = false; clearTimeout(this.leaderTimer); consume();
     if(["left","right","up","down"].includes(name))this.resizePane(name==="left"||name==="right"?"vertical":"horizontal",name==="left"||name==="up"?-.05:.05);
     else if(name==="p")this.showCommands();else if(name==="h")this.showHelp();else if(name==="s")this.library.toggle();else if(name==="c")void this.clipboard.copy();else if(name==="v")void this.clipboard.paste();
     else if(name==="m")this.menu.show(this.active.terminal.x+2,this.active.terminal.y+1,this.renderer.width,this.renderer.height);
     else if(/^[1-9]$/u.test(name)){const tab=[...this.views.values()][Number(name)-1];if(tab)this.selectTab(tab.id);}
+    else if(name==="u")this.updates?.show();
     else if (name === "q") this.quit(); else if (name === "r") this.reconnect(); else if (name === "t" || name === "n") void this.newTab();
     else if(name==="w")void this.closeTab(this.activeId);else if(name==="x")void this.closePane(this.active.id);else if(name==="g")void this.gridLayout();
     else if(name==="d")void this.split("vertical",null);

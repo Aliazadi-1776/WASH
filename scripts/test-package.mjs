@@ -1,6 +1,9 @@
 // Exercise the produced bundle with its own runtime and engine, outside source paths.
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { apply } from '../packages/tui/dist/update/install.js';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -48,3 +51,19 @@ if (!windows) {
   console.log(run('xvfb-run', ['-a', '-s', '-screen 0 1280x900x24', 'dbus-run-session', '--', process.env.WASH_TEST_PYTHON ?? 'python3', join(root, 'tests/packaging/linux-desktop.py'), '--root', stage], { WASH_TEST_DESKTOP: '1', GDK_BACKEND: 'x11', WAYLAND_DISPLAY: '', GSK_RENDERER: 'cairo' }));
 }
 console.log(`PASS: ${process.platform}/${process.arch} portable runtime, CLI, engine and real host PTY/ConPTY`);
+
+if (!windows) {
+  const temporary = await mkdtemp(join(tmpdir(), 'wash update install '));
+  try {
+    const name = `WASH-v${version}-linux-x64.tar.gz`, archive = join(root, 'deliverables', name);
+    const data = await readFile(archive);
+    const release = {version, name, size:data.length, sha256:createHash('sha256').update(data).digest('hex'), url:'', page:''};
+    const result = await apply(archive, release, {kind:'bundle', root:stage, prefix:temporary});
+    const installed = join(temporary, 'share/wash/bundles', version);
+    if (!result.restart || !result.message.includes('installed')) throw new Error('Updater did not produce an installed payload.');
+    const manifest = JSON.parse(await readFile(join(temporary, 'share/wash/install.json'), 'utf8'));
+    if (resolve(manifest.source) !== resolve(installed)) throw new Error('Updater did not repoint the app launcher.');
+    if (run(join(installed, 'tools/node/bin/node'), [join(installed, 'scripts/launch.mjs'), '--version']).trim() !== `WASH ${version}`) throw new Error('Updated bundle cannot launch.');
+    console.log('PASS: verified release archive installed as a separate version, app launcher switched and updated CLI launched');
+  } finally { await rm(temporary, {recursive:true, force:true}); }
+}

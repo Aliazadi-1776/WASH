@@ -15,6 +15,7 @@ Use **Ctrl+Space** or **F12**, release the key(s), then press an action key with
 | W / X | Close tab / focused pane |
 | G | Create 2×2 grid |
 | Arrows | Resize focused pane in that direction |
+| U | Updates: automatic checks/downloads, install and restart |
 | R / H / Q | Reconnect / help / quit |
 | Escape | Cancel prefix |
 | Ctrl+Space again | Send NUL to the remote process |

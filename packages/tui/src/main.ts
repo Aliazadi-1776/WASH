@@ -5,6 +5,11 @@ import { createCliRenderer,NativeSession } from "@opentui/core";
 import { EngineClient, asError } from "./ipc/client.js";
 import { WashApp, palette } from "./app.js";
 
+import {UpdateService} from "./update/service.js";
+import {installation,appRoot} from "./update/installation.js";
+import {readFile} from "node:fs/promises";
+import {join} from "node:path";
+
 async function start(): Promise<void> {
   const { values, positionals } = parseArgs({ options: {
     port: { type: "string", short: "p" }, user: { type: "string", short: "l" },
@@ -41,8 +46,10 @@ async function start(): Promise<void> {
   } catch (error) { native?.dispose();await client.shutdown(); throw error; }
   let closing: Promise<void> | undefined;
   const quit = (): void => { void shutdown(); };
+  const {version}=JSON.parse(await readFile(join(appRoot,"package.json"),"utf8"));
+  const updates=new UpdateService(version,await installation());
   let app: WashApp;
-  try { app = new WashApp(renderer, client, quit, connectionDefaults,undefined,native); }
+  try { app = new WashApp(renderer, client, quit, connectionDefaults,undefined,native,updates); }
   catch (error) {
     await client.shutdown();
     renderer.destroy();
@@ -68,6 +75,7 @@ async function start(): Promise<void> {
   renderer.on("error", (event: { error: Error }) => { void shutdown(event.error); });
   renderer.on("destroy", () => { if (!closing) void shutdown(); });
   await app.initialize();
+  void updates.start();
   const target = positionals[0];
   if (target) {
     await app.connect({ target, ...connectionDefaults });

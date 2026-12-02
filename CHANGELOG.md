@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 — Windows saved passwords and automatic updates — 2026-12-02
+
+- Store Windows SSH passwords in user-scoped Credential Manager; use the existing masked profile field and normal saved-server/split workflow.
+- Bind the credential to exact connection settings. Keep passwords out of TOML, argv, environment and terminal output; preserve manual host-key confirmation and hidden fallback input.
+- Consume Windows saved passwords once per SSH session with an owner-restricted kernel semaphore. Drain and close ConPTY when SSH exits so authentication failure/exit does not leave a running status behind.
+- Check releases on launch and daily, download compatible updates in the background, validate GitHub SHA-256/size, and expose keyboard/mouse update controls (F12 U).
+- Install AppImage and managed per-user bundles from the app; hand verified Windows/DEB/RPM packages to native installers. Wait for this window's SSH sessions to close. Source checkouts receive update/build instructions.
+- Add native Windows vault/SSH/restart/split/first-use/fallback tests, updater transport/state/UI tests, and an actual bundle upgrade/launch check.
+
 ## 0.7.0 — native Linux application window — 2026-12-02
 
 - Replace external terminal launchers with WASH’s own GTK4 window and embedded VTE terminal. Native title bar, pixel icon and window controls; no Terminal tab bar or settings menu.

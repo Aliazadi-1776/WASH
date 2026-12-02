@@ -64,6 +64,7 @@ exec "$wash_lib/bin/{entry}" "$@"
 def deb():
     directory = WORK / 'deb'
     payload(directory)
+    put(directory / 'usr/lib/wash/installation.json', json.dumps({'kind': 'deb'}))
     size = sum(p.stat().st_size for p in directory.rglob('*') if p.is_file()) // 1024
     put(directory / 'DEBIAN/control', f'''Package: wash-ssh
 Version: {VERSION}
@@ -92,6 +93,7 @@ exit 0
 def rpm():
     directory = WORK / 'rpm-payload'
     payload(directory)
+    put(directory / 'usr/lib/wash/installation.json', json.dumps({'kind': 'rpm'}))
     top = WORK / 'rpmbuild'
     for name in ('BUILD', 'BUILDROOT', 'RPMS', 'SOURCES', 'SPECS', 'SRPMS'):
         (top / name).mkdir(parents=True, exist_ok=True)

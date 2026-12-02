@@ -16,7 +16,7 @@ a real VTE terminal in a native GTK4 window; Windows has a native app launcher.
 Rust owns PTYs and system OpenSSH, while TypeScript/OpenTUI render the workspace.
 You can also build from source and run the CLI without installing the app.
 
-**v0.7.0 is a development preview.** SSH workspaces, profiles and layouts are
+**v0.8.0 is a development preview.** SSH workspaces, profiles and layouts are
 implemented. The dual-pane SFTP file manager and transfer queue are still planned.
 The project is progressing toward the [WASH 1.0 blueprint](blueprint/README.md).
 
@@ -65,10 +65,10 @@ Native installers and portable packages are available on the [Releases page](htt
 
 | Download | Install / run |
 |---|---|
-| `WASH-v0.7.0-windows-x64-setup.exe` | Run the per-user installer, then open **WASH** from Start. Optional desktop icon. No admin rights for WASH installation. |
-| `wash-ssh_0.7.0_amd64.deb` | `sudo apt install ./wash-ssh_0.7.0_amd64.deb` |
-| `wash-ssh-0.7.0-1.x86_64.rpm` | `sudo dnf install ./wash-ssh-0.7.0-1.x86_64.rpm` |
-| `WASH-v0.7.0-linux-x86_64.AppImage` | `chmod +x WASH-v0.7.0-linux-x86_64.AppImage`, then `./WASH-v0.7.0-linux-x86_64.AppImage --install-app` and open WASH from your menu. |
+| `WASH-v0.8.0-windows-x64-setup.exe` | Run the per-user installer, then open **WASH** from Start. Optional desktop icon. No admin rights for WASH installation. |
+| `wash-ssh_0.8.0_amd64.deb` | `sudo apt install ./wash-ssh_0.8.0_amd64.deb` |
+| `wash-ssh-0.8.0-1.x86_64.rpm` | `sudo dnf install ./wash-ssh-0.8.0-1.x86_64.rpm` |
+| `WASH-v0.8.0-linux-x86_64.AppImage` | `chmod +x WASH-v0.8.0-linux-x86_64.AppImage`, then `./WASH-v0.8.0-linux-x86_64.AppImage --install-app` and open WASH from your menu. |
 | Windows `.zip` / Linux `.tar.gz` | Extract the whole folder; open `bin/wash-app.exe` / `bin/wash-app` for the app. `wash-ssh.cmd` / `wash-ssh` remain available for CLI use. |
 
 Verify the accompanying `.sha256` file. DEB/RPM packages add `wash-ssh` to PATH and install the app-menu entry and pixel icon. Native Linux packages use `/usr/lib/wash`; they do not overwrite the unrelated system `wash` utility. Debian package dependencies include the OpenSSH client. The EXE installer installs under `%LOCALAPPDATA%/Programs/WASH` by default and provides a standard uninstaller. Removing any native package retains profiles/keyring entries and user-created files. When switching from the source-linked app launcher to a native package, first run `npm run uninstall:app` from that source checkout to remove its per-user menu/PATH override; your profiles remain.
@@ -264,6 +264,36 @@ A failed clipboard read opens an in-place dialog: **R** retries the desktop API;
 its own permission prompt. WASH cannot grant desktop access itself. Escape cancels;
 Shift+right-click opens the host terminal menu for manual paste. Reads/writes are
 bounded to 1 MiB, and a delayed paste is cancelled when focus changes.
+
+## Automatic updates
+
+WASH checks its GitHub releases on launch and every 24 hours, then downloads a
+newer compatible package in the background. **F12 → U**, the **Updates** toolbar
+button or **Commands → Check for updates** opens its status and controls.
+**A** turns automatic checks/downloads on or off; **C** checks or cancels;
+**I** installs a verified download; Escape returns to your terminal.
+
+Downloads use HTTPS and must match the exact asset size and GitHub SHA-256 digest.
+Interrupted/corrupt files are discarded. Installation waits for this window's SSH
+sessions to close; it never terminates them automatically. Profiles and OS-vault
+passwords stay in their existing locations.
+
+- **Windows:** WASH closes its own window, then starts the verified Inno installer.
+  Complete Setup and reopen WASH. Close other WASH windows before replacing files.
+- **AppImage:** replaces the same AppImage atomically; choose Restart when ready.
+- **Per-user Linux bundle:** installs a separate version, switches app launchers,
+  and offers Restart. The previous payload remains available for rollback.
+- **DEB/RPM:** opens the verified package in your distribution's package installer;
+  its normal authorization/dependency dialog completes installation. A desktop
+  package installer must be registered for that format.
+- **Source / unregistered Linux portable folders:** reports the new release and
+  opens its build instructions. Update with Git and rebuild; local edits are never
+  overwritten by the updater. Windows ZIP users can install the native EXE.
+
+Development previews (0.x) follow newer preview releases. A future stable 1.x
+installation accepts stable releases only. Update trust is GitHub HTTPS/release
+metadata; packages do not yet have an independent signing key. Details:
+[update implementation and limits](docs/UPDATES.md).
 
 ## Passwords, keys and config
 

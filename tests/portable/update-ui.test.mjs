@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {setTimeout as delay} from 'node:timers/promises';
+import {createTestRenderer} from '@opentui/core/testing';
+import {EngineClient} from '../../packages/tui/dist/ipc/client.js';
+import {WashApp} from '../../packages/tui/dist/app.js';
+import {UpdateService} from '../../packages/tui/dist/update/service.js';
+const root=fileURLToPath(new URL('../../',import.meta.url));
+test('F12 U opens real update controls; keyboard toggle, check and Escape preserve the connection draft',async t=>{
+ const config=await mkdtemp(join(tmpdir(),'wash-update-ui-'));const client=new EngineClient(join(root,'target/debug',process.platform==='win32'?'wash-engine.exe':'wash-engine'),{env:{...process.env,WASH_CONFIG_DIR:config}});await client.hello();
+ const io={async check(){return undefined;},async verify(){},async download(){throw new Error('not expected');},async apply(){throw new Error('not expected');}};
+ const service=new UpdateService('0.8.0',{kind:'source',root},config,io),ui=await createTestRenderer({width:100,height:32,kittyKeyboard:true,exitOnCtrlC:false});
+ const app=new WashApp(ui.renderer,client,()=>{},{},undefined,undefined,service);t.after(async()=>{await app.dispose();await client.shutdown();await ui.dispose();await rm(config,{recursive:true,force:true});});await app.initialize();
+ const node=id=>ui.renderer.root.findDescendantById(id),until=async predicate=>{for(let n=0;n<200;n++){await ui.renderOnce();if(predicate())return;await delay(10);}throw new Error('Update UI did not settle');};
+ node('connection-field-0').value='keep-this-draft';ui.mockInput.pressKey('F12');ui.mockInput.pressKey('u');await until(()=>node('updates').visible);assert.ok(node('updates').focused);
+ ui.mockInput.pressKey('a');await until(()=>service.enabled===false);ui.mockInput.pressKey('c');await until(()=>service.message.includes('up to date'));assert.equal(service.phase,'idle');
+ ui.mockInput.pressEscape();await until(()=>!node('updates').visible);assert.equal(node('connection-field-0').value,'keep-this-draft');assert.ok(node('connection-field-0').focused);
+});

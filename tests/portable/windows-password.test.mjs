@@ -51,7 +51,7 @@ test('Windows Credential Manager: save in UI, double-click automatic login, rest
  assert.ok(!h.app.terminal.screen().text.includes(f.password));
  const processList=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command','Get-CimInstance Win32_Process | Where-Object { $_.Name -in @("ssh.exe","wash-engine.exe") } | Select-Object -ExpandProperty CommandLine'],{encoding:'utf8'});assert.ok(!processList.includes(f.password));
  await h.app.dispose();await h.client.shutdown();
- const restarted=await f.harness();await restarted.app.initialize();const row=restarted.node('server-list');await restarted.ui.mockMouse.click(row.x+2,row.y);await restarted.ui.mockMouse.click(row.x+2,row.y);await restarted.until(()=>restarted.app.terminal.screen().text.includes('PASSWORD_AUTH_OK>'));
+ const restarted=await f.harness();await restarted.app.initialize();await restarted.ui.flush();const row=restarted.node('server-list');await restarted.ui.mockMouse.click(row.x+2,row.y);await restarted.ui.mockMouse.click(row.x+2,row.y);await restarted.until(()=>restarted.app.terminal.screen().text.includes('PASSWORD_AUTH_OK>'));
  const first=restarted.app.activePaneId,session=restarted.app.bridge.session;
  await restarted.app.split('vertical',null);restarted.ui.mockInput.pressKey('F4');await restarted.until(()=>restarted.node('command-search').focused);restarted.ui.mockInput.pressEnter();await restarted.until(()=>restarted.app.terminal.screen().text.includes('PASSWORD_AUTH_OK>'));
  assert.equal(restarted.app.paneCount,2);assert.equal(restarted.app.tabCount,1);assert.notEqual(restarted.app.bridge.session,session);assert.equal(f.attempts(),3);

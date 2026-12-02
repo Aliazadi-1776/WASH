@@ -1,4 +1,4 @@
-# Testing WASH 0.7.0
+# Testing WASH 0.8.0
 
 The Linux app runs its own `wash-window` executable with GTK4/VTE. Native GUI
 checks run `tests/packaging/linux-desktop.py` on a disposable display with
@@ -135,3 +135,23 @@ Portable packages use the release engine, compiled TUI, production dependency cl
 After `npm run build:release` and `npm run package`, `npm run package:installers` builds an Inno Setup EXE on Windows or native DEB/RPM/AppImage packages on Linux. `npm run test:installers` installs the actual EXE in a disposable Windows CI profile, resolves its Start-menu shortcut/icon, exercises the installed bundle through real ConPTY, uninstalls it and verifies that profiles and a user-created file remain. The Linux lane installs/removes the actual DEB in Ubuntu 24.04 and RPM in Fedora 44 containers, runs the installed app in a native PTY, checks the CLI/menu/icon and verifies data preservation. The AppImage ELF runtime is executed with extraction fallback, then receives real keyboard/resize/quit input in a host PTY. Native package tests must pass before artifacts are eligible for preview publication.
 
 AppImage builder/runtime downloads are SHA-256 pinned to official upstream assets. Changed continuous-release bytes cause a build failure, not an automatic trust update. Linux package glibc dependencies are derived from versioned imports in the engine, Node and OpenTUI ELF files. Windows keeps the existing static-CRT release build and PE import audit. Package deletion never targets the user's config/keyring directories.
+
+## Windows credentials and updates (0.8)
+
+Windows unit tests create randomly named Generic Credentials, verify Unicode,
+endpoint binding/update/delete and remove their entries. Portable native tests
+run actual OpenSSH through ConPTY: UI save/double-click auto-login, process restart,
+saved-server split independence, one wrong-password attempt, manual first-use
+host-key rejection/acceptance, forgetting, missing-vault hidden-input fallback and
+password absence from framebuffer/config/process command lines. The test peer
+explicitly decodes UTF-8 pipes on Windows. The synthetic peer uses SASLprep-valid
+passwords; mixed bidi examples belong to vault-storage tests, not that SSH peer.
+
+Updater tests validate numeric selection/channel/repository/filename/hash/size,
+allowed HTTPS redirects, corrupt/oversize/cancelled downloads, opt-out persistence,
+offline retry and the active-session install guard. A native renderer/engine test
+opens Updates with F12 U, checks/toggles using the keyboard and returns to the
+unchanged connection draft. The package smoke applies the real generated tarball
+to an isolated prefix, validates the switched launcher and launches the updated
+bundle CLI. Actual native installers are tested by the existing platform lane.
+GitHub publication itself is verified after the successful native run.

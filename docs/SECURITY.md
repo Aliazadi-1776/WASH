@@ -16,10 +16,25 @@ Profiles/layouts use versioned TOML with strict schemas and a 60 KB serialized b
 
 SSH import is read-only alias discovery: literal Host names, bounded Includes, at most 128 aliases/64 files/8 levels/1 MiB input. It never runs ProxyCommand, Match exec or shell expansion and never reads private keys. Tokenized Includes are skipped with a warning. Actual OpenSSH evaluation still owns connection semantics; user-trusted directives can execute on connection as they do with normal ssh. The importer does not promise to enumerate every dynamic SSH configuration.
 
-Actual authentication tests cover key, a private isolated ssh-agent, and password. The password peer is loopback-only AsyncSSH with an in-memory random password/host key; the application still uses system OpenSSH. Tests confirm the password is absent from the rendered terminal, engine/SSH argv and saved TOML. Key contents never enter the protocol. Optional saved passwords use libsecret/Secret Service, with no plaintext fallback. Settings responses contain only an opaque credential reference. Changing target/user/port/config/auth invalidates the old binding and removes its old keyring item; duplicate profiles do not inherit passwords. Forget/delete clears owned items through the OS service, unlocking if needed. The keyring and TOML are separate stores: an interrupted filesystem commit may need a retry; endpoint binding still prevents a password reaching another host. Vault subprocesses are bounded, cancellable and isolated from terminal-control processing (maximum four concurrent profile operations). Wrong saved passwords are tried once; unavailable reads fall back to hidden manual input. Linux GNOME Keyring is tested; other platforms/providers are not certified.
+Actual authentication tests cover key, a private isolated ssh-agent, and password. The password peer is loopback-only AsyncSSH with an in-memory random password/host key; the application still uses system OpenSSH. Tests confirm the password is absent from the rendered terminal, engine/SSH argv and saved TOML. Key contents never enter the protocol. Optional saved passwords use Linux libsecret/Secret Service or Windows Credential Manager, with no plaintext fallback. Settings responses contain only an opaque credential reference. Changing target/user/port/config/auth invalidates the old binding and removes its old keyring item; duplicate profiles do not inherit passwords. Forget/delete clears owned items through the OS service, unlocking if needed. The keyring and TOML are separate stores: an interrupted filesystem commit may need a retry; endpoint binding still prevents a password reaching another host. Vault subprocesses are bounded, cancellable and isolated from terminal-control processing (maximum four concurrent profile operations). Wrong saved passwords are tried once; unavailable reads fall back to hidden manual input. Linux GNOME Keyring and native Windows Credential Manager have dedicated tests; other providers are not certified.
 
 Clipboard recovery uses real desktop retries or an explicit user-triggered OSC52 query. Only matching selection replies are accepted, with base64/size validation, a 30-second timeout and cancellation. Queries use the renderer-owned NativeSession output ordering. The terminal owns any permission prompt; the app never grants access or treats a sent write request as confirmed clipboard delivery. Async desktop paste verifies the original focus before delivery. Clipboard values remain transient and are never logged.
 
 Clipboard actions intentionally expose selected text to the desktop clipboard and Linux PRIMARY. Reads/writes are bounded and timed out. Remote mouse ownership takes precedence unless Shift requests a local gesture. Test captures and the process list in htop may include local metadata; review before sharing.
 
 Outstanding review: SFTP filenames/operations/collisions, additional Secret Service providers/platforms, release supply-chain validation, Rust process-level signal handlers and platform emergency cleanup. Linux is tested; cross-platform persistence/atomic replacement and lifecycle are not certified. This is a development build, not a hardened 1.0 release.
+
+
+Windows saved-password transport uses the same OpenSSH askpass helper and private
+reply pipe. A protected-DACL kernel semaphore limits the native-vault lookup to one
+password prompt. UTF-16 console input handles manual confirmations/fallback with
+RAII mode restoration. The Windows vault uses Generic Credentials scoped to the
+current logon user; blobs are erased before CredFree. See PASSWORD-SECURITY-REVIEW.md.
+
+Automatic update downloads validate the repository, exact platform filename,
+HTTPS redirect hosts, size and GitHub SHA-256 digest before installation and again
+before executing/handing off the file. No password, SSH config or analytics enters
+update requests. No automatic elevation, TLS bypass, shell URL interpolation or
+forced SSH-session shutdown is used. GitHub account/release compromise remains a
+trust boundary; independently signed update manifests are not implemented. See
+UPDATES.md for limits and recovery.
