@@ -268,6 +268,14 @@ fn transfer(
                 "Authentication request cancelled or timed out.",
             ));
         }
+        // PIPE_NOWAIT byte reads can report zero bytes while still connected.
+        // Peek distinguishes an idle Windows pipe from a disconnected peer;
+        // otherwise interprocess's EOF conversion prematurely rejects askpass.
+        #[cfg(windows)]
+        if !write && !read_ready(io)? {
+            thread::sleep(Duration::from_millis(5));
+            continue;
+        }
         let result = if write {
             io.write(&bytes[offset..])
         } else {
@@ -288,6 +296,25 @@ fn transfer(
         }
     }
     Ok(())
+}
+#[cfg(windows)]
+fn read_ready(stream: &Stream) -> Result<bool> {
+    use std::os::windows::io::{AsHandle, AsRawHandle};
+    use windows::Win32::{Foundation::HANDLE, System::Pipes::PeekNamedPipe};
+    let Stream::NamedPipe(pipe) = stream;
+    let mut available = 0;
+    unsafe {
+        PeekNamedPipe(
+            HANDLE(pipe.as_handle().as_raw_handle()),
+            None,
+            0,
+            None,
+            Some(&mut available),
+            None,
+        )
+    }
+    .map_err(|_| Error::new("IPC", "Authentication pipe closed."))?;
+    Ok(available > 0)
 }
 fn send(stream: &mut Stream, bytes: &[u8], stop: &AtomicBool) -> Result<()> {
     let mut frame = Zeroizing::new(Vec::with_capacity(bytes.len() + 4));
