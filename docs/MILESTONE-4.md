@@ -1,6 +1,6 @@
 # M4 — SFTP file manager and transfer queue
 
-Implementation roadmap (0.9 preview). Blueprint references remain read-only.
+Implemented scope and original roadmap (0.9 preview). Blueprint references remain read-only.
 
 1. Implement a bounded binary SFTP v3 adapter over system OpenSSH `ssh -T -s`.
    SSH keys, configuration, agent and host-key policy remain owned by OpenSSH.
@@ -36,3 +36,24 @@ The only new runtime library is Interprocess, used for cross-platform private
 local sockets. SFTP framing implements the documented v3 file-operation protocol,
 not SSH transport, authentication or cryptography. Reference:
 https://www.openssh.org/txt/draft-ietf-secsh-filexfer-02.txt and OpenSSH PROTOCOL.
+
+
+Delivered UI: Files toolbar / F12 F, independent local/remote history and filtering,
+selection, F4 saved server, Tab sides, F5 transfer, F6 rename, F7 folder, F8 confirmed
+delete, F9 queue, F10 return. Context menu, Ctrl/Shift click, double-click folders,
+metadata, optional mode/mtime preservation, collision dialogs and scrolling full
+paths/prompts are native OpenTUI controls. Update installation includes file work.
+
+Acceptance evidence is in tests/portable/sftp*.test.mjs and
+ tests/integration/sftp.test.mjs. Fixtures bind loopback, use generated keys and
+private trust stores/vaults. Existing terminal/editor, clipboard and packaging
+gates remain required. Native Windows tests caught and fixed PIPE_NOWAIT zero-byte
+reads being mistaken for EOF in the private password bridge.
+
+Limits: two transfer workers, four contexts, three SSH processes per context,
+200 queue records/selected roots, 10k directory/plan entries, 64 levels, 1 MiB
+packet maximum and 16 × 32 KiB streaming batches. Job progress is throttled to
+5 Hz. No restart persistence, byte-range resume, remote-to-remote mode or file
+preview is claimed. Symlinks/special files are skipped with warnings. Atomic
+remote overwrite needs posix-rename; otherwise it fails safely. Retained partial
+directories are reported and not silently removed from queue history.

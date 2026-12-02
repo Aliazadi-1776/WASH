@@ -36,3 +36,14 @@ test('unsafe server directory components are rejected before exposing path handl
 test('Windows reports a remote filename that cannot be represented locally without stopping another job',{skip:process.platform!=='win32',timeout:20000},async t=>{
  const f=await sftpFixture(t,{virtual_name:'bad:name.txt'}),connection=await f.connect();await writeFile(join(f.remote,'good.txt'),'good');const local=await f.list(0),remote=await f.list(1,connection.context,connection.home);const ids=await enqueue(f,remote.entries,local.directory);const jobs=await Promise.all(ids.map(id=>f.waitJob(id)));assert.ok(jobs.some(j=>j.state==='failed'&&j.error.code==='INVALID_NAME'));assert.ok(jobs.some(j=>j.state==='completed'));assert.equal(await readFile(join(f.local,'good.txt'),'utf8'),'good');
 });
+test('three uploads use two workers; queued cancellation and retry retain independent outcomes',{timeout:30000},async t=>{
+ const f=await sftpFixture(t,{delay:0.01}),connection=await f.connect();for(const name of ['a.bin','b.bin','c.bin']){const file=await open(join(f.local,name),'w');await file.truncate(24*1024*1024);await file.close();}
+ const local=await f.list(0),remote=await f.list(1,connection.context,connection.home),ids=await enqueue(f,local.entries,remote.directory);
+ await f.until(()=>{const jobs=new Map();for(const e of f.events)if(e.kind==='transfer')jobs.set(e.job.id,e.job);return [...jobs.values()].filter(j=>j.state==='transferring').length===2&&jobs.get(ids[2])?.state==='queued';});
+ await f.client.files({action:'cancel',transfer:ids[2]});assert.equal((await f.waitJob(ids[2])).state,'cancelled');await assert.rejects(access(join(f.remote,'c.bin')));
+ for(const id of ids.slice(0,2))await f.client.files({action:'cancel',transfer:id});for(const id of ids)assert.equal((await f.waitJob(id)).state,'cancelled');
+ const retried=await f.client.files({action:'retry',transfer:ids[2]});assert.notEqual(retried.ids[0],ids[2]);await f.client.files({action:'cancel',transfer:retried.ids[0]});assert.equal((await f.waitJob(retried.ids[0])).state,'cancelled');
+});
+test('Retry recovers a transfer after the server drops its first connection',{timeout:20000},async t=>{
+ const f=await sftpFixture(t,{drop_read:true}),connection=await f.connect();await writeFile(join(f.remote,'drop.bin'),'recovered');const local=await f.list(0),remote=await f.list(1,connection.context,connection.home),[id]=await enqueue(f,remote.entries,local.directory);assert.equal((await f.waitJob(id)).state,'failed');const reply=await f.client.files({action:'retry',transfer:id});assert.equal((await f.waitJob(reply.ids[0])).state,'completed');assert.equal(await readFile(join(f.local,'drop.bin'),'utf8'),'recovered');
+});

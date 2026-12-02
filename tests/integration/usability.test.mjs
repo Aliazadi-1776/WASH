@@ -75,8 +75,8 @@ test('discoverable Help and Quit work by clicking; clipboard shortcuts are encod
 
 test('80-column terminal keeps all toolbar actions reachable through More',async t=>{
  const h=await setup(t);h.ui.resize(80,24);await h.ui.renderOnce();assert.ok(h.node('action-more').visible);await h.click('action-more');
- await h.until(()=>h.node('toolbar-more-menu').visible);await h.click('toolbar-more-menu-item-7');await h.until(()=>h.node('help').visible);h.ui.mockInput.pressEscape();
- await h.click('action-more');await h.click('toolbar-more-menu-item-8');await h.until(()=>h.quit());
+ await h.until(()=>h.node('toolbar-more-menu').visible);await h.click(h.node('toolbar-more-menu').getChildren().find(item=>item.plainText.includes('Help')).id);await h.until(()=>h.node('help').visible);h.ui.mockInput.pressEscape();
+ await h.click('action-more');await h.click(h.node('toolbar-more-menu').getChildren().find(item=>item.plainText.includes('Quit')).id);await h.until(()=>h.quit());
 });
 
 test('F12 prefix opens help, creates/switches tabs and sends an actual remote F12 when doubled',async t=>{

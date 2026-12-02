@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 — SFTP files and transfer queue — 2026-12-02
+
+- Integrated local/remote panes with path history, filter, multi-selection, metadata, saved-server selection and keyboard/mouse actions. F12 F opens files; F10 returns to live terminals.
+- Binary SFTP v3 over system OpenSSH pipes; key/agent/config, first-use host confirmation and endpoint-bound Linux/Windows saved passwords. No shell command file operations.
+- Bounded two-worker streaming queue with byte progress, cancel, retry and explicit skip/rename/regular-file overwrite decisions. No implicit folder merge or recursive symlink traversal. Partial paths and skipped links are visible.
+- Safe local/remote create, rename and confirmed deletion; opaque paths retain difficult filenames. Protect active file work from update installation.
+- Real OpenSSH/AsyncSSH peers, streamed hash comparisons, short reads, interrupted connections, permission errors, queue isolation, hostile names, trust checks and native Linux/Windows tests. Queue persistence and byte-range resume remain outside this release.
+
+
 ## 0.8.0 — Windows saved passwords and automatic updates — 2026-12-02
 
 - Store Windows SSH passwords in user-scoped Credential Manager; use the existing masked profile field and normal saved-server/split workflow.

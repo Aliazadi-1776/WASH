@@ -22,7 +22,7 @@ Clipboard recovery uses real desktop retries or an explicit user-triggered OSC52
 
 Clipboard actions intentionally expose selected text to the desktop clipboard and Linux PRIMARY. Reads/writes are bounded and timed out. Remote mouse ownership takes precedence unless Shift requests a local gesture. Test captures and the process list in htop may include local metadata; review before sharing.
 
-Outstanding review: SFTP filenames/operations/collisions, additional Secret Service providers/platforms, release supply-chain validation, Rust process-level signal handlers and platform emergency cleanup. Linux is tested; cross-platform persistence/atomic replacement and lifecycle are not certified. This is a development build, not a hardened 1.0 release.
+Outstanding review: additional Secret Service providers/platforms, signed release supply-chain validation, Rust process-level signal handlers and wider platform emergency cleanup. Linux is tested; cross-platform persistence/atomic replacement and lifecycle are not certified. This is a development build, not a hardened 1.0 release.
 
 
 Windows saved-password transport uses the same OpenSSH askpass helper and private
@@ -38,3 +38,30 @@ update requests. No automatic elevation, TLS bypass, shell URL interpolation or
 forced SSH-session shutdown is used. GitHub account/release compromise remains a
 trust boundary; independently signed update manifests are not implemented. See
 UPDATES.md for limits and recovery.
+
+
+SFTP (0.9): binary v3 packets travel over a separate OpenSSH subsystem process with
+pipes, never a PTY or shell file command. Packet/request/response IDs and sizes
+are bounded; untrusted names cannot escape their directory. Opaque native/raw
+path handles survive UTF-8/control-character display escaping. Local Windows
+reparse points are classified as links. Recursive transfers skip links/special
+files with warnings; deletion unlinks links without following their targets.
+
+Authentication replies use a 0700 Unix socket directory or a Windows named pipe
+with owner/SYSTEM DACL and remote-client rejection. Nonblocking I/O has deadlines;
+Windows idle pipes are checked with PeekNamedPipe before reading. Only the
+recognized password prompt may read an endpoint-bound saved password, once per
+SSH process. Host confirmation shows the OpenSSH prompt/fingerprint, defaults to
+cancel and never consumes a stored password. Changed host keys keep their normal
+OpenSSH refusal. Passwords never enter argv, environment values or saved files.
+
+Transfers use random create-new temporary names, bounded pipelines, fsync where
+supported, size and source size/mtime stability checks, then no-replace publish.
+Explicit overwrite requires a regular destination and an atomic replacement
+mechanism (the server must support posix-rename for remote replacement). Directory
+merge is refused. This does not claim cryptographic end-to-end file hash checking;
+SSH authenticates transport, and acceptance tests compare file hashes separately.
+A same-account filesystem adversary and server lies remain trust boundaries.
+Cancellation attempts cleanup over existing connections; retained partial paths
+stay visible. Queue state is memory-only. Update installation is blocked while
+file operations or SSH sessions remain active.

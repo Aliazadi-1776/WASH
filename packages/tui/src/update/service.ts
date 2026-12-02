@@ -53,11 +53,11 @@ export class UpdateService extends EventEmitter {
    if(control.signal.aborted||this.disposed)return;
    // Retain only this release's owned download, not arbitrary user cache files.
    for(const name of await readdir(this.directory))if(name!==release.name&&/^(?:WASH-v\d+\.\d+\.\d+-(?:windows-x64-setup\.exe|linux-x86_64\.AppImage|linux-x64\.tar\.gz)|wash-ssh[-_]\d+\.\d+\.\d+.*\.(?:deb|rpm))(?:\.[a-f0-9-]{36})?(?:\.partial)?$/u.test(name)){const path=join(this.directory,name);if(!name.endsWith('.partial')||Date.now()-(await stat(path)).mtimeMs>24*60*60*1000)await rm(path,{force:true});}
-   this.state('ready',`WASH ${release.version} is downloaded and verified. Install when your SSH sessions are closed.`);
+   this.state('ready',`WASH ${release.version} is downloaded and verified. Install after closing SSH sessions and finishing file operations.`);
   }catch(error){if(!this.disposed&&!control.signal.aborted)this.state('error',error instanceof Error?error.message:'Update download failed.');}
  }
  async install(activeSessions:number):Promise<void>{
-  if(activeSessions>0){this.message=`Close ${activeSessions} active SSH session(s) before installing. Your connections are still running.`;this.emit('change');return;}
+  if(activeSessions>0){this.message=`Close ${activeSessions} active SSH session(s) / file operation(s) before installing. Your work is still running.`;this.emit('change');return;}
   if(this.phase!=='ready'||!this.release||!this.file)return;
   this.state('installing','Installing the verified update…');
   try{const result=await this.io.apply(this.file,this.release,this.installation);this.restartAction=result.restart;this.quitAfterInstall=result.quit===true;this.state('installed',result.message);}catch(error){this.state('error',error instanceof Error?error.message:'Update installation failed.');}

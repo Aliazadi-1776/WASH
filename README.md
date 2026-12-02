@@ -16,8 +16,7 @@ a real VTE terminal in a native GTK4 window; Windows has a native app launcher.
 Rust owns PTYs and system OpenSSH, while TypeScript/OpenTUI render the workspace.
 You can also build from source and run the CLI without installing the app.
 
-**v0.8.0 is a development preview.** SSH workspaces, profiles and layouts are
-implemented. The dual-pane SFTP file manager and transfer queue are still planned.
+**v0.9.0 is a development preview.** SSH workspaces, profiles, layouts, a dual-pane SFTP file manager and a streaming transfer queue are implemented.
 The project is progressing toward the [WASH 1.0 blueprint](blueprint/README.md).
 
 ![Native WASH Linux application window](docs/images/desktop.png)
@@ -33,6 +32,7 @@ loopback test server. No production server or credential appears in the image.*
   resizing, bracketed paste and interactive programs.
 - **Independent sessions:** tabs, right/down splits, a 2×2 grid, draggable dividers
   and pane zoom. Up to four panes per tab and 16 live sessions overall.
+- **Files:** local ↔ remote SFTP panes, multi-select, recursive transfers, two-worker queue, exact byte progress, cancel/retry and explicit collision choices.
 - **Saved servers:** searchable profiles, groups, favorites, edit/duplicate/delete,
   and a read-only SSH-config import preview.
 - **Connect in the right place:** choose a saved server directly inside an empty
@@ -53,7 +53,7 @@ loopback test server. No production server or credential appears in the image.*
 | SSH, tabs, splits, zoom, profiles and layout metadata | Supported | Covered by native platform tests |
 | Saved password auto-login | Secret Service / GNOME Keyring | Native Windows Credential Manager |
 | Full Bash/Zsh/Vim/Neovim/htop/Nano/tmux acceptance suite | Tested over loopback OpenSSH | Remote editor acceptance not yet certified |
-| SFTP / transfer queue | Planned | Planned |
+| SFTP / transfer queue | OpenSSH, local ↔ remote, two workers | Same engine and native Windows paths |
 
 For CLI use, choose a modern terminal, at least 80×24, with UTF-8 and mouse
 support; Windows Terminal is recommended for the Windows CLI. x64 is the packaged/tested target; ARM64 and
@@ -65,10 +65,10 @@ Native installers and portable packages are available on the [Releases page](htt
 
 | Download | Install / run |
 |---|---|
-| `WASH-v0.8.0-windows-x64-setup.exe` | Run the per-user installer, then open **WASH** from Start. Optional desktop icon. No admin rights for WASH installation. |
-| `wash-ssh_0.8.0_amd64.deb` | `sudo apt install ./wash-ssh_0.8.0_amd64.deb` |
-| `wash-ssh-0.8.0-1.x86_64.rpm` | `sudo dnf install ./wash-ssh-0.8.0-1.x86_64.rpm` |
-| `WASH-v0.8.0-linux-x86_64.AppImage` | `chmod +x WASH-v0.8.0-linux-x86_64.AppImage`, then `./WASH-v0.8.0-linux-x86_64.AppImage --install-app` and open WASH from your menu. |
+| `WASH-v0.9.0-windows-x64-setup.exe` | Run the per-user installer, then open **WASH** from Start. Optional desktop icon. No admin rights for WASH installation. |
+| `wash-ssh_0.9.0_amd64.deb` | `sudo apt install ./wash-ssh_0.9.0_amd64.deb` |
+| `wash-ssh-0.9.0-1.x86_64.rpm` | `sudo dnf install ./wash-ssh-0.9.0-1.x86_64.rpm` |
+| `WASH-v0.9.0-linux-x86_64.AppImage` | `chmod +x WASH-v0.9.0-linux-x86_64.AppImage`, then `./WASH-v0.9.0-linux-x86_64.AppImage --install-app` and open WASH from your menu. |
 | Windows `.zip` / Linux `.tar.gz` | Extract the whole folder; open `bin/wash-app.exe` / `bin/wash-app` for the app. `wash-ssh.cmd` / `wash-ssh` remain available for CLI use. |
 
 Verify the accompanying `.sha256` file. DEB/RPM packages add `wash-ssh` to PATH and install the app-menu entry and pixel icon. Native Linux packages use `/usr/lib/wash`; they do not overwrite the unrelated system `wash` utility. Debian package dependencies include the OpenSSH client. The EXE installer installs under `%LOCALAPPDATA%/Programs/WASH` by default and provides a standard uninstaller. Removing any native package retains profiles/keyring entries and user-created files. When switching from the source-linked app launcher to a native package, first run `npm run uninstall:app` from that source checkout to remove its per-user menu/PATH override; your profiles remain.
@@ -253,6 +253,55 @@ before they reach the terminal.
 save/open and **Copy visible terminal screen**. Opening a layout starts fresh SSH
 processes. See [all controls and modal behavior](docs/KEYBOARD.md).
 
+## SFTP file manager
+
+Choose **Files** in the toolbar, or press **F12**, release it, then **F**.
+The first open uses the current SSH server. **F4** selects a saved server; its
+saved password, key, agent and SSH configuration work here too. Each pane keeps
+its directory, history, filter and selection. Reopening retains the chosen SFTP
+server and refreshes the directories. The other pane's directory is the transfer
+destination. Terminals and transfers keep running when you leave this view.
+
+![Real SFTP workspace and transfer queue](docs/images/files.png)
+*Native OpenTUI framebuffer with an isolated SFTP peer and actual temporary files;
+one completed upload and one transfer awaiting a collision decision.*
+
+| Key | Action |
+| --- | --- |
+| `Tab` | Switch local / remote pane; return from queue to files |
+| `↑` / `↓`, `Enter`, double-click | Navigate; open folders or show file metadata |
+| `Backspace`, `Alt+Home` | Parent directory / home |
+| `Alt+←` / `Alt+→` | Directory history |
+| `Ctrl+L`, `Ctrl+R`, `Ctrl+F` | Enter path / refresh / filter |
+| `Space`, `Ctrl+A`, `Shift+↑/↓` | Mark file / select filtered rows / select range |
+| `Ctrl+click`, `Shift+click` | Toggle selection / select range |
+| `F4` | Choose saved SFTP server |
+| `F5` | Copy selected files/folders to the other pane |
+| `F6` or `F2`, `F7`, `F8` | Rename / create folder / confirmed deletion |
+| `S`, `P`, `I` | Swap panes / toggle mode and time preservation / metadata |
+| `F9` | Focus the transfer queue |
+| Queue `Enter`, `C`, `R`, `Delete` | Details or collision decision / cancel / retry / clear finished |
+| `F10` or `Esc` | Return to SSH; transfers continue |
+
+Right-click a file, or choose **More**, for the same actions. A conflicting name
+waits for a decision: press **F9**, select the item, then **Enter**. Enter a new
+name, skip it, or explicitly overwrite a regular file. Cancelling the dialog
+leaves the transfer waiting. Existing folders are never merged. Delete defaults
+to **Cancel**. Long paths, warnings and authentication prompts scroll with the
+mouse wheel or Page Up/Down in their dialogs. Unfamiliar host keys still require
+OpenSSH's fingerprint confirmation; changed keys are refused.
+
+Limits and recovery: two active transfers, 200 queue records, 200 selected roots
+per action, 10,000 entries per directory/recursive plan and 64 folder levels.
+Files stream in bounded chunks through temporary destinations. Interrupted
+regular temporary files are removed where possible; retained directories/partials
+are reported in queue details. Retry starts a new job. Symlinks and special files
+are shown and skipped during recursive copies with explicit warnings; links are
+never followed recursively. `P` opts into mode/mtime preservation. There is no
+resume after app exit or persistent queue; closing WASH cancels its work. No
+remote-to-remote mode, content preview or automatic file execution is provided.
+See [implementation and security details](docs/MILESTONE-4.md).
+
 ## Copy, paste and permissions
 
 Selection copies automatically; the toolbar offers Copy and Paste. Remote apps
@@ -366,7 +415,7 @@ blueprint/          Original product and design references, unchanged
 ```
 
 See the [architecture](docs/ARCHITECTURE.md), [roadmap](docs/IMPLEMENTATION-ROADMAP.md)
-and [changelog](CHANGELOG.md). SFTP/transfer queue, configurable shortcuts/settings,
+and [changelog](CHANGELOG.md). Configurable shortcuts/settings,
 wider platform/failure/performance hardening
 remain open. This repository currently declares no application/blueprint license;
 see [third-party notices](THIRD-PARTY-NOTICES.md) before redistributing.

@@ -6,6 +6,7 @@ import {createTestRenderer} from '@opentui/core/testing';
 import {EngineClient} from '../packages/tui/dist/ipc/client.js';
 import {WashApp} from '../packages/tui/dist/app.js';
 import {enginePath,sshFixture} from '../tests/integration/ssh-fixture.mjs';
+import {sftpFixture} from '../tests/portable/sftp-fixture.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 const name=process.argv[2]??'welcome',width=Number(process.argv[3]??110),height=Number(process.argv[4]??32);
 const captureConfig=await mkdtemp(join(tmpdir(),'wash-capture-config-'));
@@ -15,6 +16,19 @@ const clipboard={maxWriteBytes:1048576,async read(){return name.startsWith('clip
 const app=new WashApp(ui.renderer,client,()=>{},{},clipboard);
 let fixture;
 try{
+ if(name.startsWith('files')){
+  const cleanups=[];const f=await sftpFixture({after:fn=>cleanups.push(fn)});fixture={async close(){for(const cleanup of cleanups)await cleanup();}};
+  await mkdir(join(f.local,'configs'));await writeFile(join(f.local,'configs','app.conf'),'# private QA configuration\n');await writeFile(join(f.local,'release-notes.txt'),'SFTP acceptance fixture\n');await writeFile(join(f.local,'archive.bin'),Buffer.alloc(4*1024*1024));await writeFile(join(f.remote,'release-notes.txt'),'keep existing version\n');await mkdir(join(f.remote,'uploads'));
+  await app.files.model.load(app.files.model.local,undefined,f.local);
+  // The capture uses the application's own engine, not the fixture's engine IDs.
+  client.on('files',event=>{if(event.kind==='auth')void client.files({action:'auth_reply',prompt:event.prompt,answer:f.password});});
+  await app.files.model.connect({target:'sftp-fixture',config:f.config,auth:'password'});
+  for(let n=0;n<400&&!app.files.model.remote.listing;n++)await delay(10);
+  if(!app.files.model.remote.listing)throw new Error('SFTP capture did not connect.');
+  app.openFiles();await app.files.model.load(app.files.model.local,undefined,f.local);await app.files.model.transfer(app.files.model.local,app.files.model.local.entries.filter(e=>e.kind==='file'));
+  for(let n=0;n<400;n++){await ui.renderOnce();if([...app.files.model.jobs.values()].some(j=>j.state==='completed')&&[...app.files.model.jobs.values()].some(j=>j.state==='waiting'))break;await delay(10);}
+  await app.files.model.refresh();
+ }
  if(name.startsWith('workspace')){
   fixture=await sshFixture();await app.connect(fixture.connection);if(!name.includes("sidebar")&&!name.includes('saved-picker'))await app.gridLayout();
   const terminal=id=>ui.renderer.root.findDescendantById(`terminal-${id}`);

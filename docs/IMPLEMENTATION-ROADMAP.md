@@ -1,6 +1,6 @@
 # WASH implementation roadmap
 
-Current progress: version 0.4.0 completes milestones 0–3 core gates, plus saved layout metadata from milestone 5. M3 evidence records 62 passing tests. Dual-pane SFTP, palette/configurable bindings, richer library history/status, release hardening and platform CI remain. See MILESTONE-3.md for precise scope and limitations. The analysis below records the original baseline.
+Current progress: 0.9.0 implements milestones 0–4 core functionality plus native Linux/Windows applications, installers, saved layouts, command picker and automatic updates. See MILESTONE-4.md for SFTP scope, limits and evidence. Configurable bindings, wider compatibility/performance work and remaining 1.0 hardening stay open. The analysis below records the original baseline.
 
 ## Analysis — 2026-11-28
 

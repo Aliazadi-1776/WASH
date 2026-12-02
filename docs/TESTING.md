@@ -1,4 +1,4 @@
-# Testing WASH 0.8.0
+# Testing WASH 0.9.0
 
 The Linux app runs its own `wash-window` executable with GTK4/VTE. Native GUI
 checks run `tests/packaging/linux-desktop.py` on a disposable display with
@@ -105,7 +105,7 @@ The test renderer uses the real native OpenTUI VT parser and framebuffer; keyboa
 
 Connect to a non-production SSH host you control. Compare behavior against plain OpenSSH in the same host terminal. Try Bash, Zsh, Vim, Neovim, htop, Nano and Tmux; use arrows/function keys, save scratch files, resize the host terminal, exercise mouse modes and return to the shell. Quit with Ctrl+Space then q, and confirm the local shell echoes normally afterward.
 
-MFA variants, macOS/Windows, long-duration stress and full host-terminal compatibility remain unchecked. SFTP, configurable shortcuts/palette and release installation remain outstanding. No universal xterm or completed WASH 1.0 acceptance claim is made.
+MFA variants, macOS/Windows, long-duration stress and full host-terminal compatibility remain unchecked. This older baseline has been superseded by the native packaging, palette and SFTP checks below; configurable shortcuts and broader release hardening remain outstanding. No universal xterm or completed WASH 1.0 acceptance claim is made.
 
 Password peer setup can also be run separately: `python3 -m venv --system-site-packages tools/password-tests`, then `tools/password-tests/bin/python -m pip install -r tests/requirements.txt`. Set WASH_TEST_PYTHON to another prepared Python if needed. AsyncSSH API use follows its [official server API](https://asyncssh.readthedocs.io/en/latest/api.html); it remains test-only.
 
@@ -155,3 +155,24 @@ unchanged connection draft. The package smoke applies the real generated tarball
 to an isolated prefix, validates the switched launcher and launches the updated
 bundle CLI. Actual native installers are tested by the existing platform lane.
 GitHub publication itself is verified after the successful native run.
+
+
+## SFTP acceptance — 0.9
+
+`tests/portable/sftp*.test.mjs` use real system OpenSSH against an isolated
+AsyncSSH SFTP server. They cover CRUD, 12 MiB bidirectional hash comparisons,
+Unicode/control/invalid-UTF8 names, 457-row pagination and stale selections,
+permission denial, short reads, dropped connections, two-worker scheduling,
+queued/running cancel, retry, collision decisions, directory no-merge, requested
+mtime preservation and visible skipped symlinks. First-use/changed host checks
+use private known_hosts. Windows checks native filenames and Credential Manager.
+The private askpass broker has a delayed Unicode round-trip regression test.
+
+`tests/portable/sftp-ui.test.mjs` exercise the actual OpenTUI native renderer with
+a real engine: masked paste, pane switching, CRUD confirmation/default cancel,
+collision rename, mouse double-click, selection, filter, swap, saved-server picker
+and 80×24 layout. `tests/integration/sftp.test.mjs` additionally uses OpenSSH's
+internal-sftp with an independent key, verifies upload/download hashes while a
+PTY stays interactive, and checks saved passwords in a private encrypted keyring.
+`node --experimental-ffi scripts/capture-ui.mjs files 110 34` captures the actual
+framebuffer with private fixture files; `render-capture.py` rasterizes its spans.

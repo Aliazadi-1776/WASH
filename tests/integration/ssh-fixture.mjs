@@ -10,7 +10,7 @@ export const root = fileURLToPath(new URL('../../', import.meta.url));
 const tools = process.env.WASH_TEST_TOOL_ROOT ?? join(root, 'tools/test-tools/root');
 const quote = (s) => `'${s.replaceAll("'", "'\\''")}'`;
 
-export async function sshFixture() {
+export async function sshFixture({sftp=false}={}) {
   const directory = await mkdtemp(join(process.env.WASH_TEST_ROOT ?? homedir(), '.wash-test-'));
   await chmod(directory, 0o700);
   await mkdir(join(directory, 'home'), { mode: 0o700 });
@@ -76,6 +76,12 @@ Subsystem sftp internal-sftp
   ControlMaster no
   LogLevel ERROR
 `, { mode: 0o600 });
+  if(sftp){
+    const key=join(directory,'sftp-client');execFileSync('ssh-keygen',['-q','-t','ed25519','-N','','-f',key]);
+    const publicKey=(await readFile(key+'.pub','utf8')).trim();
+    const authorized=await readFile(join(directory,'authorized_keys'),'utf8');await writeFile(join(directory,'authorized_keys'),authorized+`no-agent-forwarding,no-port-forwarding,no-X11-forwarding ${publicKey}\n`,{mode:0o600});
+    const source=await readFile(clientConfig,'utf8');await writeFile(clientConfig,source+source.replace('Host wash-test','Host wash-sftp').replace(`IdentityFile ${directory}/client`,`IdentityFile ${key}`));
+  }
   let serverLog = '';
   const server = spawn(process.env.WASH_TEST_SSHD ?? join(tools, 'usr/sbin/sshd'), ['-D', '-e', '-f', config], { stdio: ['ignore', 'ignore', 'pipe'] });
   server.stderr.on('data', (bytes) => { serverLog = (serverLog + bytes.toString()).slice(-8192); });

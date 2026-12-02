@@ -1,4 +1,26 @@
-# Desktop window — 0.8.0
+# SFTP and file workspace — 0.9.0
+
+The existing terminal and native host paths are retained. The engine's `files/`
+modules provide native local filesystem operations and a bounded SFTP v3 codec
+over system `ssh -T -s … sftp`. SSH transport and authentication stay with OpenSSH.
+`auth` bridges askpass via private local sockets (Interprocess); `wire`, `transport`
+and `sftp` validate binary packets. `catalog` exposes opaque, paginated path IDs.
+`provider` unifies file operations; `copy` plans bounded recursive work and streams
+16 × 32 KiB batches. `queue`/`worker` own two cancellable transfer workers, isolated
+job states, collision decisions and partial-file reporting. A server context has
+at most three SSH connections (browse + two transfers); four contexts are allowed.
+File control tasks are capped at four. No shell command parses filenames.
+
+Strict TypeScript file schemas extend the existing framed engine IPC and route
+file events independently of PTY data. `files/model` retains pane locations,
+history, selection and queue events. `workspace`, `pane`, `queue-view`, `actions`,
+`dialog` and `auth` render the native UI and route keyboard/mouse interaction.
+Leaving files hides its view; SSH terminals and queued work keep running. Hidden
+authentication waits for the user to reopen files, and never captures shell input.
+The updater counts file work in its installation guard. See MILESTONE-4.md and
+SECURITY.md for bounds, cancellation and trust limits.
+
+# Desktop window — 0.9.0
 
 The Linux desktop entry launches `wash-app`, which execs WASH's own `wash-window`
 GTK4 application. Its VTE widget owns the outer PTY and runs the existing Node /
