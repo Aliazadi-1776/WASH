@@ -78,14 +78,9 @@ impl Clipboard {
                         }
                         Some("read") => {
                             glib::MainContext::default().spawn_local(async move {
-                            let result = match clipboard.read_text_future().await {
-                                Ok(Some(text)) if text.len() > MAX_TEXT => json!({"status":"limit-exceeded"}),
-                                Ok(Some(text)) => json!({"status":"read","text":text.as_str()}),
-                                Ok(None) => json!({"status":"empty"}),
-                                Err(_) => json!({"status":"failed","error":"The desktop clipboard denied access. Focus WASH and retry."}),
-                            };
-                            let _ = request.reply.send(result);
-                        });
+                                let result = read_clipboard(clipboard).await;
+                                let _ = request.reply.send(result);
+                            });
                         }
                         _ => {
                             let _ = request.reply.send(
@@ -149,4 +144,60 @@ impl Drop for Clipboard {
         }
         let _ = std::fs::remove_dir_all(&self.directory);
     }
+}
+
+// Read a stream instead of allocating an unbounded clipboard string first.
+async fn read_clipboard(clipboard: gdk::Clipboard) -> Value {
+    let mut read = Box::pin(async move {
+        let formats = clipboard.formats();
+        if !formats.contain_mime_type("text/plain")
+            && !formats.contain_mime_type("text/plain;charset=utf-8")
+            && !formats.contains_type(String::static_type())
+        {
+            return json!({"status":"empty"});
+        }
+        let result = async {
+            let (stream, _) = clipboard
+                .read_future(
+                    &["text/plain;charset=utf-8", "text/plain"],
+                    glib::Priority::DEFAULT,
+                )
+                .await?;
+            let mut data = Vec::new();
+            while data.len() <= MAX_TEXT {
+                let size = (64 * 1024).min(MAX_TEXT + 1 - data.len());
+                let bytes = stream
+                    .read_bytes_future(size, glib::Priority::DEFAULT)
+                    .await?;
+                if bytes.is_empty() {
+                    break;
+                }
+                data.extend_from_slice(&bytes);
+            }
+            Ok::<_, glib::Error>(data)
+        }
+        .await;
+        match result {
+            Ok(data) if data.len() > MAX_TEXT => json!({"status":"limit-exceeded"}),
+            Ok(data) if data.is_empty() => json!({"status":"empty"}),
+            Ok(data) => match String::from_utf8(data) {
+                Ok(text) => json!({"status":"read","text":text}),
+                Err(_) => json!({"status":"failed","error":"Clipboard text is not UTF-8"}),
+            },
+            Err(_) => {
+                json!({"status":"failed","error":"The desktop clipboard denied access. Focus WASH and retry."})
+            }
+        }
+    });
+    let mut deadline = Box::pin(glib::timeout_future(Duration::from_secs(2)));
+    std::future::poll_fn(move |context| {
+        if let std::task::Poll::Ready(value) = read.as_mut().poll(context) {
+            return std::task::Poll::Ready(value);
+        }
+        if deadline.as_mut().poll(context).is_ready() {
+            return std::task::Poll::Ready(json!({"status":"timed-out"}));
+        }
+        std::task::Poll::Pending
+    })
+    .await
 }

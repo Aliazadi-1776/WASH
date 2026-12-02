@@ -110,7 +110,8 @@ fn capture(
     let surface = window.surface().ok_or("No window surface")?;
     let renderer = gtk::gsk::Renderer::for_surface(&surface).ok_or("No window renderer")?;
     let texture = renderer.render_texture(&node, None);
-    texture.save_to_png(path)?;
+    let saved = texture.save_to_png(path);
     renderer.unrealize();
+    saved?;
     Ok(())
 }

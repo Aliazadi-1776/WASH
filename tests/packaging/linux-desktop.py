@@ -22,7 +22,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='wash native desktop ') as temporary:
         directory = Path(temporary)
         report = directory / 'report.json'
-        env = {**os.environ, 'GSK_RENDERER': 'cairo'}
+        env = {**os.environ, 'GSK_RENDERER': 'cairo', 'GDK_SCALE': '1', 'GDK_DPI_SCALE': '1'}
         if os.environ.get('WAYLAND_DISPLAY') and env.get('GDK_BACKEND') != 'x11':
             env['WAYLAND_DEBUG'] = 'client'
         if options.capture:

@@ -45,6 +45,6 @@ if (windows) {
 const output = run(join(root, 'target/debug/examples', windows ? 'host-smoke.exe' : 'host-smoke'), [stage], { WASH_NODE: node });
 if (!output.includes('PASS:')) throw new Error(output);
 if (!windows) {
-  console.log(run('xvfb-run', ['-a', 'dbus-run-session', '--', process.env.WASH_TEST_PYTHON ?? 'python3', join(root, 'tests/packaging/linux-desktop.py'), '--root', stage], { WASH_TEST_DESKTOP: '1', GDK_BACKEND: 'x11', WAYLAND_DISPLAY: '', GSK_RENDERER: 'cairo' }));
+  console.log(run('xvfb-run', ['-a', '-s', '-screen 0 1280x900x24', 'dbus-run-session', '--', process.env.WASH_TEST_PYTHON ?? 'python3', join(root, 'tests/packaging/linux-desktop.py'), '--root', stage], { WASH_TEST_DESKTOP: '1', GDK_BACKEND: 'x11', WAYLAND_DISPLAY: '', GSK_RENDERER: 'cairo' }));
 }
 console.log(`PASS: ${process.platform}/${process.arch} portable runtime, CLI, engine and real host PTY/ConPTY`);

@@ -16,7 +16,7 @@ grep -qx 'Exec=wash-app' /usr/share/applications/io.github.aliazadi1776.Wash.des
 grep -qx 'StartupWMClass=io.github.aliazadi1776.Wash' /usr/share/applications/io.github.aliazadi1776.Wash.desktop
 test -f /usr/share/icons/hicolor/scalable/apps/wash-ssh.svg
 WASH_NODE=/usr/lib/wash/tools/node/bin/node /work/target/debug/examples/host-smoke /usr/lib/wash
-WASH_TEST_DESKTOP=1 GDK_BACKEND=x11 GSK_RENDERER=cairo xvfb-run -a dbus-run-session -- python3 /work/tests/packaging/linux-desktop.py --root /usr/lib/wash
+WASH_TEST_DESKTOP=1 GDK_BACKEND=x11 GSK_RENDERER=cairo xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- python3 /work/tests/packaging/linux-desktop.py --root /usr/lib/wash
 mkdir -p "$HOME/.config/wash"
 printf 'preserve profile data\n' > "$HOME/.config/wash/installer-sentinel"
 printf 'keep user-created files\n' > /usr/lib/wash/user-note.txt
