@@ -14,7 +14,7 @@ impl Manager {
                 let path = self.catalog.lock().unwrap().resolve(entry);
                 let remotes = self.remotes.clone();
                 let stop = self.stop.clone();
-                self.work(id,move||{let path=path?;let mut provider=Provider::for_path(&path,&remotes,&stop)?;let m=provider.stat(&path,&stop)?;Ok(json!({"kind":"metadata","path":paths::text(&path).chars().take(2048).collect::<String>(),"metadata":{"kind":m.kind,"size":m.size.to_string(),"modified":m.modified,"permissions":m.permissions}}))});
+                self.work(id,move||{let path=path?;let mut provider=Provider::for_path(&path,&remotes,&stop)?;let m=provider.stat(&path,&stop)?;Ok(json!({"kind":"metadata","path":paths::text(&path),"metadata":{"kind":m.kind,"size":m.size.to_string(),"modified":m.modified,"permissions":m.permissions}}))});
             }
             Request::Mkdir { directory, name } => {
                 let directory = self.catalog.lock().unwrap().resolve(directory);

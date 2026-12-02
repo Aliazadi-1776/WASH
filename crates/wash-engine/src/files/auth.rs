@@ -54,6 +54,13 @@ impl Hub {
         stop: &AtomicBool,
         output: &SyncSender<Frame>,
     ) -> Result<Option<Zeroizing<String>>> {
+        let text = clean(&prompt.text);
+        if text.len() > 16384 {
+            return Err(Error::new(
+                "AUTH_INPUT",
+                "The authentication prompt exceeds the display limit.",
+            ));
+        }
         let id = self
             .next
             .fetch_add(1, Ordering::Relaxed)
@@ -66,7 +73,7 @@ impl Hub {
         } else {
             "secret"
         };
-        output.send(Frame::json(Kind::Event,0,json!({"type":"files","event":{"kind":"auth","context":context,"prompt":id,"text":clean(&prompt.text),"input":kind}}))).map_err(|_|Error::new("CLOSED","WASH is closing."))?;
+        output.send(Frame::json(Kind::Event,0,json!({"type":"files","event":{"kind":"auth","context":context,"prompt":id,"text":text,"input":kind}}))).map_err(|_|Error::new("CLOSED","WASH is closing."))?;
         let deadline = Instant::now() + Duration::from_secs(180);
         let answer = loop {
             if stop.load(Ordering::Acquire) || Instant::now() > deadline {
@@ -390,6 +397,23 @@ fn helper(name: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn oversized_escaped_auth_prompt_never_enters_ipc() {
+        let hub = Hub::default();
+        let (output, events) = mpsc::sync_channel(2);
+        let result = hub.ask(
+            1,
+            &Prompt {
+                text: "\x01".repeat(3500),
+                hint: String::new(),
+            },
+            &AtomicBool::new(false),
+            &output,
+        );
+        assert_eq!(result.unwrap_err().code, "AUTH_INPUT");
+        assert!(events.try_recv().is_err());
+        assert!(hub.pending.lock().unwrap().is_empty());
+    }
     #[test]
     fn private_broker_waits_for_delayed_unicode_answer() {
         let hub = Arc::new(Hub::default());

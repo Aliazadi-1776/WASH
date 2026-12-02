@@ -121,7 +121,13 @@ impl Catalog {
                 .ok()
                 .filter(|s| !s.chars().any(char::is_control))
                 .map(str::to_owned);
-            let name = paths::display(&name).chars().take(512).collect();
+            let name = paths::display(&name);
+            if name.len() > 16384 {
+                return Err(Error::new(
+                    "DIRECTORY_LIMIT",
+                    "A filename exceeds the 16 KiB display limit.",
+                ));
+            }
             records.push(Record {
                 entry: Entry {
                     id: self.id()?,
@@ -179,7 +185,7 @@ impl Catalog {
         }
         let editable = paths::editable(&snapshot.path).filter(|p| p.len() <= 4096);
         Ok(
-            json!({"kind":"listing","panel":panel,"snapshot":id,"directory":snapshot.directory,"parent":snapshot.parent,"home":snapshot.home,"path":paths::text(&snapshot.path).chars().take(1024).collect::<String>(),"editable_path":editable,"context":snapshot.path.context(),"entries":entries,"next":if next<snapshot.records.len(){Some(next as u32)}else{None},"total":snapshot.records.len()}),
+            json!({"kind":"listing","panel":panel,"snapshot":id,"directory":snapshot.directory,"parent":snapshot.parent,"home":snapshot.home,"path":paths::text(&snapshot.path),"editable_path":editable,"context":snapshot.path.context(),"entries":entries,"next":if next<snapshot.records.len(){Some(next as u32)}else{None},"total":snapshot.records.len()}),
         )
     }
 }

@@ -57,3 +57,5 @@ packet maximum and 16 × 32 KiB streaming batches. Job progress is throttled to
 preview is claimed. Symlinks/special files are skipped with warnings. Atomic
 remote overwrite needs posix-rename; otherwise it fails safely. Retained partial
 directories are reported and not silently removed from queue history.
+
+Display names retain their complete escaped spelling. Names and paths are limited to 16 KiB for display; oversized metadata or escaped authentication prompts return bounded errors without closing terminal IPC. Listing rows still fit the 64 KiB framed protocol.

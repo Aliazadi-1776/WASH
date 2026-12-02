@@ -20,8 +20,8 @@ test('Windows SFTP reuses endpoint-bound Credential Manager password without pro
  const f=await sftpFixture(t,{auto_answer:false}),profile={id:'sftp-test-'+randomBytes(12).toString('hex'),name:'SFTP test',target:'sftp-fixture',config:f.config,auth:'password',favorite:false,group:''};const result=await f.client.saveProfile(profile,f.password);const saved=result.profiles[0];await f.connect(true,{credential:saved.credential});assert.equal(f.events.filter(e=>e.kind==='auth').length,0);assert.equal(f.attempts(),1);
 });
 test('opaque SFTP paths preserve newline, invalid UTF-8, quotes, backslashes and leading dash through copy and deletion',{skip:process.platform==='win32',timeout:20000},async t=>{
- const f=await sftpFixture(t),names=[Buffer.from('-leading " name'),Buffer.from('line\nbreak'),Buffer.from('slash\\literal'),Buffer.from([98,97,100,255])];for(const name of names)await writeFile(Buffer.concat([Buffer.from(f.remote+'/'),name]),name);
- const connection=await f.connect(),local=await f.list(0),remote=await f.list(1,connection.context,connection.home);assert.ok(remote.entries.some(e=>e.name.includes('\\n')));assert.ok(remote.entries.some(e=>e.name.includes('\\xff')));
+ const f=await sftpFixture(t),names=[Buffer.from('-leading " name'),Buffer.from('line\nbreak'),Buffer.from('slash\\literal'),Buffer.from([98,97,100,255]),Buffer.concat([Buffer.alloc(200,1),Buffer.from('-full-name-tail')])];for(const name of names)await writeFile(Buffer.concat([Buffer.from(f.remote+'/'),name]),name);
+ const connection=await f.connect(),local=await f.list(0),remote=await f.list(1,connection.context,connection.home);assert.ok(remote.entries.some(e=>e.name.includes('\\n')));assert.ok(remote.entries.some(e=>e.name.includes('\\xff')));assert.ok(remote.entries.some(e=>e.name.length>512&&e.name.endsWith('-full-name-tail')));
  const queued=await f.client.files({action:'enqueue',entries:remote.entries.map(e=>e.id),destination:local.directory});for(const id of queued.ids)assert.equal((await f.waitJob(id)).state,'completed');for(const name of names)assert.deepEqual(await readFile(Buffer.concat([Buffer.from(f.local+'/'),name])),name);
  await f.client.files({action:'delete',entries:remote.entries.map(e=>e.id),confirmed:true,recursive:true});assert.equal((await f.list(1,connection.context,connection.home)).entries.length,0);
 });
@@ -32,4 +32,8 @@ test('recursive local and remote deletion removes links while preserving their e
 });
 test('directory pagination preserves all rows and refresh invalidates old selection IDs',{timeout:20000},async t=>{
  const f=await sftpFixture(t),connection=await f.connect();await Promise.all(Array.from({length:457},(_,i)=>writeFile(join(f.remote,'file-'+String(i).padStart(4,'0')),'')));const before=await f.list(1,connection.context,connection.home);assert.equal(before.entries.length,457);assert.equal(new Set(before.entries.map(e=>e.id)).size,457);await f.list(1,connection.context,connection.home);await assert.rejects(f.client.files({action:'metadata',entry:before.entries[0].id}),/STALE_SELECTION/);
+});
+
+test('oversized filename display fails explicitly while engine and local files remain usable',{timeout:15000},async t=>{
+ const f=await sftpFixture(t,{virtual_name:'\u0001'.repeat(3500)}),connection=await f.connect();await assert.rejects(f.list(1,connection.context,connection.home),/DIRECTORY_LIMIT/);await f.client.hello();assert.equal((await f.list(0)).entries.length,0);
 });

@@ -254,15 +254,62 @@ impl Manager {
     }
 }
 fn reply(output: &SyncSender<Frame>, id: u32, result: Result<Value>) {
-    let frame = match result {
+    let mut frame = match result {
+        Ok(data)
+            if data
+                .get("path")
+                .and_then(Value::as_str)
+                .is_some_and(|p| p.len() > 16384) =>
+        {
+            crate::protocol::failure(
+                id,
+                "FILE_LIMIT",
+                "The path exceeds the 16 KiB display limit.",
+            )
+        }
         Ok(data) => Frame::json(Kind::Control, id, json!({"type":"files","data":data})),
         Err(error) => crate::protocol::failure(id, error.code, &error.message),
     };
+    if frame.payload.len() > crate::protocol::MAX_PAYLOAD {
+        frame = crate::protocol::failure(
+            id,
+            "FILE_LIMIT",
+            "File metadata exceeds the IPC display limit. Choose a shorter path.",
+        );
+    }
     let _ = output.send(frame);
 }
 impl Drop for Manager {
     fn drop(&mut self) {
         self.shutdown();
         self.queue.join();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn oversized_file_metadata_is_a_bounded_error_without_closing_ipc() {
+        let (output, receive) = std::sync::mpsc::sync_channel(4);
+        reply(
+            &output,
+            7,
+            Ok(json!({"kind":"metadata","path":"x".repeat(17000)})),
+        );
+        reply(
+            &output,
+            8,
+            Ok(json!({"kind":"listing","entries":["x".repeat(70000)]})),
+        );
+        reply(&output, 9, Ok(json!({"kind":"ok"})));
+        for id in [7, 8] {
+            let frame = receive.recv().unwrap();
+            assert_eq!(frame.id, id);
+            assert!(frame.payload.len() < crate::protocol::MAX_PAYLOAD);
+            let data: Value = serde_json::from_slice(&frame.payload).unwrap();
+            assert_eq!(data["code"], "FILE_LIMIT");
+        }
+        assert_eq!(receive.recv().unwrap().id, 9);
     }
 }

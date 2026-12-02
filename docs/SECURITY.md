@@ -65,3 +65,5 @@ A same-account filesystem adversary and server lies remain trust boundaries.
 Cancellation attempts cleanup over existing connections; retained partial paths
 stay visible. Queue state is memory-only. Update installation is blocked while
 file operations or SSH sessions remain active.
+
+File responses and escaped authentication prompts are checked against display and IPC bounds before sending. Very long/control-character filenames keep their full escaped label within the limit; metadata overflow fails explicitly and leaves the engine usable.
